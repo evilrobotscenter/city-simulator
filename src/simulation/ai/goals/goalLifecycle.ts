@@ -38,6 +38,13 @@ function validateGoal(goal: GoalState): void {
         throw new Error("У цели должно быть описание.");
     }
 
+    if (
+        goal.parentGoalId !== undefined &&
+        (typeof goal.parentGoalId !== "string" || !goal.parentGoalId.trim())
+    ) {
+        throw new Error("ID родительской цели должен быть непустой строкой.");
+    }
+
     if (!GOAL_HORIZONS.includes(goal.horizon)) {
         throw new Error("Указан неизвестный временной горизонт цели.");
     }
@@ -103,6 +110,13 @@ export function createGoal(input: CreateGoalInput): GoalState {
         throw new Error("У цели должно быть описание.");
     }
 
+    if (
+        input.parentGoalId !== undefined &&
+        (typeof input.parentGoalId !== "string" || !input.parentGoalId.trim())
+    ) {
+        throw new Error("ID родительской цели должен быть непустой строкой.");
+    }
+
     if (!GOAL_HORIZONS.includes(input.horizon)) {
         throw new Error("Указан неизвестный временной горизонт цели.");
     }
@@ -128,6 +142,9 @@ export function createGoal(input: CreateGoalInput): GoalState {
     return {
         id: input.id,
         description: input.description,
+        ...(input.parentGoalId !== undefined
+            ? { parentGoalId: input.parentGoalId }
+            : {}),
         horizon: input.horizon,
         priority: input.priority,
         progress: 0,
