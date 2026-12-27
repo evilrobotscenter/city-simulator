@@ -34,13 +34,12 @@ console.log("Повторяемость последовательности: OK
 
 const numericFirst = createPersonalityRandom(123456);
 const numericSecond = createPersonalityRandom(123456);
+const numericFirstSequence = Array.from({ length: 5 }, () => numericFirst.next());
+const numericSecondSequence = Array.from({ length: 5 }, () => numericSecond.next());
 
 assert(
-    Array.from({ length: 5 }, () => numericFirst.next()).every(
-        (value, index) => value === Array.from(
-            { length: 5 },
-            () => numericSecond.next(),
-        )[index],
+    numericFirstSequence.every(
+        (value, index) => value === numericSecondSequence[index],
     ),
     "Числовой seed должен поддерживать детерминированную последовательность.",
 );
