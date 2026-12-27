@@ -133,14 +133,13 @@ assertThrows(
 );
 console.log("Проверка полноты контекста: OK");
 
-const invalidContext = createNeedContextProfile("npc-invalid", {
-    hunger: { urgency: 150 },
-});
 assertThrows(
     () => evaluateNeedPriorities(
         createNeedSatisfactionProfile("npc-invalid"),
         createIndividualNeedsProfile("npc-invalid"),
-        invalidContext,
+        createNeedContextProfile("npc-invalid", {
+            hunger: { urgency: 150 },
+        }),
     ),
     "Некорректные контекстные значения должны отклоняться.",
 );
