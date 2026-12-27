@@ -66,6 +66,25 @@ assert(
 );
 console.log("Сохранение оценок всех кандидатов: OK");
 
+assert(
+    result.selected.score === 81 &&
+    result.selected.totalWeight === 100 &&
+    result.selected.factors.length === 2 &&
+    result.selected.factors[0].id === "need" &&
+    result.selected.factors[0].contribution === 63 &&
+    result.selected.factors[1].contribution === 18,
+    "Выбранный кандидат должен содержать полную расшифровку факторов.",
+);
+console.log("Расшифровка выбранного кандидата: OK");
+
+assert(
+    result.candidates[1].score === 62 &&
+    result.candidates[1].factors[0].contribution === 35 &&
+    result.candidates[1].factors[1].contribution === 27,
+    "Расшифровка должна сохраняться и для проигравших кандидатов.",
+);
+console.log("Расшифровка остальных кандидатов: OK");
+
 const emptyResult = chooseBestAction([]);
 
 assert(
