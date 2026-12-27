@@ -51,6 +51,8 @@ export interface CreateGoalInput {
     description: string;
     /** Необязательная родительская цель того же персонажа. */
     parentGoalId?: string;
+    /** Обязательность для родительской цели; по умолчанию required. */
+    parentGoalRequirement?: GoalRequirement;
     horizon: GoalHorizon;
     priority: number;
     createdAtMinute: number;
