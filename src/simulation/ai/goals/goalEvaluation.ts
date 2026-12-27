@@ -1,13 +1,6 @@
 import { calculateUtilityBreakdown } from "../utilityCalculations";
 import type {
     UtilityFactor,
-} from "../utilityTypes";
-import type {
-    GoalState,
-} from "./goalTypes";
-
-import type {
-    UtilityFactor,
     UtilityScoreBreakdown,
 } from "../utilityTypes";
 import type { GoalState } from "./goalTypes";
