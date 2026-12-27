@@ -10,8 +10,17 @@
  */
 export type LifeStoryOrigin = "manual" | "automatic" | "script";
 
+export type LifeStoryStatus = "active" | "archived";
+
+export interface LifeStoryArchive {
+    reason: string;
+    archivedAtMinute: number;
+}
+
 export interface LifeStory {
     id: string;
+    status: LifeStoryStatus;
+    archive?: LifeStoryArchive;
     title: string;
     description: string;
     participantIds: ReadonlyArray<string>;
@@ -75,6 +84,7 @@ export function createLifeStory(input: LifeStoryInput): LifeStory {
 
     return {
         id: normalizeRequiredString(input.id, "ID жизненной истории"),
+        status: "active",
         title: normalizeRequiredString(input.title, "Название жизненной истории"),
         description: normalizeRequiredString(
             input.description,
