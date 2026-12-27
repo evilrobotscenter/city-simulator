@@ -2,3 +2,4 @@ export * from "./motivationCatalog";
 export * from "./individualMotivationsProfile";
 export * from "./motivationHistory";
 export * from "./motivationChanges";
+export * from "./motivationHistoryStore";
