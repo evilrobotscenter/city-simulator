@@ -19,7 +19,11 @@ export type MotivationConflictContextEventRule =
     MotivationConflictContextEventRuleBase &
     (
         | {
-              effect: "add" | "update";
+              effect: "add";
+              factor: MotivationConflictContextFactorInput;
+          }
+        | {
+              effect: "update";
               factor: MotivationConflictContextFactorInput;
           }
         | {
