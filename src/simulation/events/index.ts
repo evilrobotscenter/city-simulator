@@ -7,3 +7,4 @@ export * from "./lifeStoryBuilder";
 export * from "./lifeStoryMerge";
 export * from "./lifeStoryRebuilder";
 export * from "./lifeStoryIntegrity";
+export * from "./lifeStoryQuality";
