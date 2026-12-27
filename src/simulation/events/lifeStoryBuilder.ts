@@ -113,7 +113,7 @@ function getStoryTargets(event: LifeEvent): StoryTarget[] {
 /**
  * Включает событие в автоматически формируемые жизненные истории.
  * Перед созданием новой общей истории отношений проверяет, не связывает ли
- * событие уже существующие истории разных участников.
+ * событие уже существующие автоматически собранные истории разных участников.
  */
 export function buildLifeStoriesForEvent(eventId: string): LifeStoryBuildResult {
     if (typeof eventId !== "string" || !eventId.trim()) {
@@ -167,8 +167,13 @@ export function buildLifeStoriesForEvent(eventId: string): LifeStoryBuildResult 
                 description: "Автоматически собранная история значимых жизненных событий.",
                 participantIds: target.participantIds,
                 eventIds: [event.id],
+                origin: "automatic",
             });
             result.createdStoryIds.push(target.id);
+        } else if (existingStory.origin !== "automatic") {
+            throw new Error(
+                `Нельзя автоматически изменять историю "${target.id}", созданную не builder.`,
+            );
         } else if (!existingStory.eventIds.includes(event.id)) {
             addLifeEventToStory(target.id, event.id);
             result.updatedStoryIds.push(target.id);
