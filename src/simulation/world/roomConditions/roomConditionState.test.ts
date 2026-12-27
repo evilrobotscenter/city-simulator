@@ -7,6 +7,7 @@ import {
     registerRoomCondition,
     getRoomCondition,
     changeRoomCleanliness,
+    changeRoomDirtyDishes,
     clearRoomConditions,
 } from "./roomConditionState";
 
@@ -45,7 +46,7 @@ function registerTestRoom(id: string): void {
     });
 }
 
-console.log("=== ТЕСТЫ СОСТОЯНИЯ ЧИСТОТЫ ПОМЕЩЕНИЙ ===");
+console.log("=== ТЕСТЫ СОСТОЯНИЯ ПОМЕЩЕНИЙ ===");
 
 clearRoomConditions();
 clearLocations();
@@ -59,7 +60,12 @@ assert(
     "Новое помещение должно начинать со 100% чистоты.",
 );
 
-console.log("Чистота нового помещения: OK");
+assert(
+    getRoomCondition("kitchen")?.dirtyDishes === 0,
+    "В новом помещении не должно быть грязной посуды.",
+);
+
+console.log("Начальное состояние помещения: OK");
 
 expectError(
     () => registerRoomCondition("kitchen"),
@@ -77,10 +83,12 @@ assert(
 
 if (initialCondition) {
     initialCondition.cleanliness = 0;
+    initialCondition.dirtyDishes = 99;
 }
 
 assert(
-    getRoomCondition("kitchen")?.cleanliness === 100,
+    getRoomCondition("kitchen")?.cleanliness === 100 &&
+    getRoomCondition("kitchen")?.dirtyDishes === 0,
     "Получение состояния не должно позволять менять хранилище напрямую.",
 );
 
@@ -118,7 +126,31 @@ assert(
     "Чистота не должна превышать ста.",
 );
 
-console.log("Ограничение диапазона 0–100: OK");
+console.log("Ограничение чистоты диапазоном 0–100: OK");
+
+const withDirtyDishes = changeRoomDirtyDishes("kitchen", 3);
+
+assert(
+    withDirtyDishes.dirtyDishes === 3,
+    "Положительное изменение должно добавлять грязную посуду.",
+);
+
+const afterWashing = changeRoomDirtyDishes("kitchen", -1);
+
+assert(
+    afterWashing.dirtyDishes === 2,
+    "Отрицательное изменение должно уменьшать количество грязной посуды.",
+);
+
+changeRoomDirtyDishes("kitchen", -10);
+
+assert(
+    getRoomCondition("kitchen")?.dirtyDishes === 0,
+    "Количество грязной посуды не должно становиться отрицательным.",
+);
+
+console.log("Добавление и удаление грязной посуды: OK");
+console.log("Ограничение количества посуды снизу: OK");
 
 expectError(
     () => registerRoomCondition("missing"),
@@ -133,6 +165,21 @@ expectError(
 expectError(
     () => changeRoomCleanliness("kitchen", Number.NaN),
     "Нельзя передавать некорректное изменение чистоты.",
+);
+
+expectError(
+    () => changeRoomDirtyDishes("kitchen", 1.5),
+    "Количество посуды должно изменяться целым числом.",
+);
+
+expectError(
+    () => changeRoomDirtyDishes("kitchen", Number.NaN),
+    "Нельзя передавать некорректное изменение количества посуды.",
+);
+
+expectError(
+    () => changeRoomDirtyDishes("missing", 1),
+    "Нельзя менять посуду в незарегистрированном помещении.",
 );
 
 console.log("Проверка некорректных данных: OK");
