@@ -12,6 +12,11 @@ import {
     updateCharacter,
 } from "./store";
 
+import {
+    getCharacterLocation,
+    registerCharacterLocation,
+} from "../world/movement";
+
 function assert(
     condition: boolean,
     message: string,
@@ -48,6 +53,7 @@ const npc = createCharacter(
 );
 
 registerCharacter(npc);
+registerCharacterLocation("npc_test_1", "harbor");
 
 assert(
     getCharacter("npc_test_1")?.name === "Тестовый NPC",
@@ -112,6 +118,11 @@ removeCharacter("npc_test_1");
 assert(
     getCharacter("npc_test_1") === undefined,
     "Удалённый NPC не должен оставаться в реестре.",
+);
+
+assert(
+    getCharacterLocation("npc_test_1") === undefined,
+    "При удалении NPC его положение в мире тоже должно удаляться.",
 );
 
 assert(
