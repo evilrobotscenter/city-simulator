@@ -37,6 +37,7 @@ import {
 } from "../world/movement";
 
 import {
+    changeRoomCleanliness,
     changeRoomDirtyDishes,
     getRoomCondition,
     registerRoomCondition,
@@ -425,7 +426,7 @@ function testCookingWithoutCleanDishes(): void {
 
 
 function testCompleteHouseholdCycle(): void {
-    console.log("\\n--- Полный бытовой цикл: готовка, мытьё и уборка ---");
+    console.log("\n--- Полный бытовой цикл: готовка, мытьё и уборка ---");
 
     resetTestState();
     registerTestKitchen();
