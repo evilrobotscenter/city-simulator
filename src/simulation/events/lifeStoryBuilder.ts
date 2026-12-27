@@ -4,8 +4,12 @@ import { getLifeEventById } from "./lifeEventStore";
 import {
     addLifeEventToStory,
     addLifeStory,
+    getLifeStoriesByParticipant,
     getLifeStoryById,
 } from "./lifeStoryStore";
+import {
+    integrateRelationshipEventWithExistingStories,
+} from "./lifeStoryMerge";
 
 export type LifeStoryGroupCategory =
     | "personal"
@@ -108,8 +112,8 @@ function getStoryTargets(event: LifeEvent): StoryTarget[] {
 
 /**
  * Включает событие в автоматически формируемые жизненные истории.
- * Повторная обработка безопасна: событие не будет добавлено в историю дважды.
- * Функция изменяет только хранилище жизненных историй, но не состояние персонажей.
+ * Перед созданием новой общей истории отношений проверяет, не связывает ли
+ * событие уже существующие истории разных участников.
  */
 export function buildLifeStoriesForEvent(eventId: string): LifeStoryBuildResult {
     if (typeof eventId !== "string" || !eventId.trim()) {
@@ -129,6 +133,29 @@ export function buildLifeStoriesForEvent(eventId: string): LifeStoryBuildResult 
         createdStoryIds: [],
         updatedStoryIds: [],
     };
+
+    const rule = RULES[event.type];
+
+    if (rule.grouping === "shared") {
+        const candidateStories = new Map(
+            event.participantIds.flatMap((participantId) =>
+                getLifeStoriesByParticipant(participantId),
+            ).map((story) => [story.id, story] as const),
+        );
+
+        const integration = integrateRelationshipEventWithExistingStories(
+            event.id,
+            [...candidateStories.keys()],
+        );
+
+        if (integration.storyId) {
+            result.storyIds.push(integration.storyId);
+            if (integration.merged) {
+                result.updatedStoryIds.push(integration.storyId);
+            }
+            return result;
+        }
+    }
 
     for (const target of getStoryTargets(event)) {
         const existingStory = getLifeStoryById(target.id);
