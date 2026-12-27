@@ -80,6 +80,21 @@ addCharacterGoal("npc-1", childGoal);
 addCharacterGoal("npc-1", grandchildGoal);
 
 assert(
+    childGoal.parentGoalRequirement === "required",
+    "Созданная подцель должна быть обязательной по умолчанию.",
+);
+console.log("Обязательность подцели по умолчанию: OK");
+
+assertThrows(
+    () => addCharacterGoal("npc-1", {
+        ...secondGoal,
+        parentGoalRequirement: "optional",
+    }),
+    "Корневая цель не должна иметь тип зависимости подцели.",
+);
+console.log("Проверка зависимости у корневой цели: OK");
+
+assert(
     getCharacterSubgoals("npc-1", "find-job").length === 1 &&
     getCharacterSubgoals("npc-1", "prepare-resume")[0]?.id === "write-experience",
     "Цели должны поддерживать несколько уровней вложенности.",
