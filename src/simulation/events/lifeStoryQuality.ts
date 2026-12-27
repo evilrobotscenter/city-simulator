@@ -40,12 +40,13 @@ export function inspectLifeStoryQuality(): LifeStoryQualityReport {
     );
     const issues: LifeStoryQualityIssue[] = [];
     const representedEventIds = new Set<string>();
+    const eventsById = new Map(events.map((event) => [event.id, event]));
 
     for (const story of automaticStories) {
         const categories = new Set<LifeStoryGroupingCategory>();
 
         for (const eventId of story.eventIds) {
-            const event = events.find((candidate) => candidate.id === eventId);
+            const event = eventsById.get(eventId);
             if (!event) continue;
 
             representedEventIds.add(eventId);
