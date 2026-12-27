@@ -141,6 +141,14 @@ expectError(
 
 console.log("Проверка некорректного обновления: OK");
 
+addCharacterGoal("player", createGoal({
+    id: "player-preserved-goal",
+    description: "Найти любимое место в городе",
+    horizon: "long_term",
+    priority: 60,
+    createdAtMinute: 0,
+}));
+
 removeCharacter("npc_test_1");
 
 assert(
@@ -160,8 +168,8 @@ assert(
 
 assert(
     getCharacterGoals("npc_test_1").length === 0 &&
-    getCharacterGoals("player").length === 0,
-    "При удалении NPC должны удаляться только его цели.",
+    getCharacterGoals("player").length === 1,
+    "При удалении NPC должны удаляться только его цели, сохраняя цели игрока.",
 );
 
 expectError(
@@ -170,14 +178,6 @@ expectError(
 );
 
 console.log("Удаление NPC без влияния на игрока: OK");
-
-addCharacterGoal("player", createGoal({
-    id: "player-test-goal",
-    description: "Освоиться в городе",
-    horizon: "long_term",
-    priority: 90,
-    createdAtMinute: 0,
-}));
 
 resetPlayerCharacter();
 
