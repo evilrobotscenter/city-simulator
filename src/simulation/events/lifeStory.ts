@@ -5,14 +5,18 @@
  * к самому позднему. Проверка существования событий и соответствия их
  * участников истории относится к будущему уровню хранилища историй.
  *
- * Одно жизненное событие может входить в несколько историй.
+ * origin позволяет отличать истории, созданные вручную, автоматически
+ * симуляцией или сюжетными сценариями.
  */
+export type LifeStoryOrigin = "manual" | "automatic" | "script";
+
 export interface LifeStory {
     id: string;
     title: string;
     description: string;
     participantIds: ReadonlyArray<string>;
     eventIds: ReadonlyArray<string>;
+    origin: LifeStoryOrigin;
 }
 
 /** Входные данные для создания жизненной истории. */
@@ -22,6 +26,8 @@ export interface LifeStoryInput {
     description: string;
     participantIds: readonly string[];
     eventIds: readonly string[];
+    /** Если не задано, история считается созданной вручную. */
+    origin?: LifeStoryOrigin;
 }
 
 function normalizeRequiredString(value: string, label: string): string {
@@ -62,6 +68,11 @@ export function createLifeStory(input: LifeStoryInput): LifeStory {
         throw new Error("Переданы некорректные данные жизненной истории.");
     }
 
+    const origin = input.origin ?? "manual";
+    if (origin !== "manual" && origin !== "automatic" && origin !== "script") {
+        throw new Error("Некорректное происхождение жизненной истории.");
+    }
+
     return {
         id: normalizeRequiredString(input.id, "ID жизненной истории"),
         title: normalizeRequiredString(input.title, "Название жизненной истории"),
@@ -77,5 +88,6 @@ export function createLifeStory(input: LifeStoryInput): LifeStory {
             input.eventIds,
             "Список событий истории",
         ),
+        origin,
     };
 }
