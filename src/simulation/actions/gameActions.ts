@@ -80,10 +80,6 @@ import {
 } from "../world/locations";
 
 import {
-    getCharacterLocation,
-} from "../world/movement";
-
-import {
     changeRoomCleanliness,
     getRoomCondition,
 } from "../world/roomConditions";
