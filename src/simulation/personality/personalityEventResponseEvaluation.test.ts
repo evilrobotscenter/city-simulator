@@ -153,4 +153,108 @@ assert(neutralProfile.parameters.eventEmotionalSensitivity === originalProfileVa
 assert(context.personalImpact === originalContextValue, "Оценка не должна менять контекст.");
 console.log("Чистота функции и отсутствие побочных эффектов: OK");
 
+
+function assertClose(actual: number, expected: number, message: string): void {
+    assert(Math.abs(actual - expected) < 0.000001, message);
+}
+
+const emotionalSensitivityLow = evaluatePersonalityEventResponse({
+    profile: createProfile("npc-1", { eventEmotionalSensitivity: 0 }),
+    context,
+});
+const emotionalSensitivityHigh = evaluatePersonalityEventResponse({
+    profile: createProfile("npc-1", { eventEmotionalSensitivity: 100 }),
+    context,
+});
+assertClose(emotionalSensitivityLow.emotionalSensitivityMultiplier, 0.5, "Нулевая эмоциональная чувствительность должна давать коэффициент 0.5.");
+assertClose(emotionalSensitivityHigh.emotionalSensitivityMultiplier, 1.5, "Максимальная эмоциональная чувствительность должна давать коэффициент 1.5.");
+assert(emotionalSensitivityLow.emotionalImpactScore < neutralResult.emotionalImpactScore, "Нулевая эмоциональная чувствительность должна ослаблять воздействие.");
+assert(emotionalSensitivityHigh.emotionalImpactScore > neutralResult.emotionalImpactScore, "Максимальная эмоциональная чувствительность должна усиливать воздействие.");
+console.log("Крайние значения общей эмоциональной чувствительности: OK");
+
+const unexpectedContext = createContext({
+    unexpectedness: 100,
+    relationshipSignificance: 0,
+    experienceResonance: 0,
+});
+const unexpectedLow = evaluatePersonalityEventResponse({
+    profile: createProfile("npc-1", { unexpectedEventSensitivity: 0 }),
+    context: unexpectedContext,
+});
+const unexpectedHigh = evaluatePersonalityEventResponse({
+    profile: createProfile("npc-1", { unexpectedEventSensitivity: 100 }),
+    context: unexpectedContext,
+});
+assertClose(unexpectedLow.factors.find((factor) => factor.parameterId === "unexpectedEventSensitivity")!.multiplier, 0.5, "Нулевая чувствительность к неожиданности должна давать коэффициент 0.5 при максимальном контексте.");
+assertClose(unexpectedHigh.factors.find((factor) => factor.parameterId === "unexpectedEventSensitivity")!.multiplier, 1.5, "Максимальная чувствительность к неожиданности должна давать коэффициент 1.5 при максимальном контексте.");
+assert(unexpectedLow.emotionalImpactScore < neutralResult.emotionalImpactScore, "Низкая чувствительность к неожиданности должна ослаблять воздействие неожиданного события.");
+assert(unexpectedHigh.emotionalImpactScore > neutralResult.emotionalImpactScore, "Высокая чувствительность к неожиданности должна усиливать воздействие неожиданного события.");
+console.log("Крайние значения чувствительности к неожиданным событиям: OK");
+
+const relationshipContext = createContext({
+    unexpectedness: 0,
+    relationshipSignificance: 100,
+    experienceResonance: 0,
+});
+const relationshipLow = evaluatePersonalityEventResponse({
+    profile: createProfile("npc-1", { relationshipEventSensitivity: 0 }),
+    context: relationshipContext,
+});
+const relationshipHigh = evaluatePersonalityEventResponse({
+    profile: createProfile("npc-1", { relationshipEventSensitivity: 100 }),
+    context: relationshipContext,
+});
+assertClose(relationshipLow.factors.find((factor) => factor.parameterId === "relationshipEventSensitivity")!.multiplier, 0.5, "Нулевая чувствительность к событиям отношений должна давать коэффициент 0.5 при максимальном контексте.");
+assertClose(relationshipHigh.factors.find((factor) => factor.parameterId === "relationshipEventSensitivity")!.multiplier, 1.5, "Максимальная чувствительность к событиям отношений должна давать коэффициент 1.5 при максимальном контексте.");
+assert(relationshipLow.emotionalImpactScore < neutralResult.emotionalImpactScore, "Низкая чувствительность к отношениям должна ослаблять значимое событие отношений.");
+assert(relationshipHigh.emotionalImpactScore > neutralResult.emotionalImpactScore, "Высокая чувствительность к отношениям должна усиливать значимое событие отношений.");
+console.log("Крайние значения чувствительности к событиям отношений: OK");
+
+const experienceContext = createContext({
+    unexpectedness: 0,
+    relationshipSignificance: 0,
+    experienceResonance: 100,
+});
+const experienceLow = evaluatePersonalityEventResponse({
+    profile: createProfile("npc-1", { pastExperienceResonance: 0 }),
+    context: experienceContext,
+});
+const experienceHigh = evaluatePersonalityEventResponse({
+    profile: createProfile("npc-1", { pastExperienceResonance: 100 }),
+    context: experienceContext,
+});
+assertClose(experienceLow.factors.find((factor) => factor.parameterId === "pastExperienceResonance")!.multiplier, 0.5, "Низкий резонанс прошлого опыта должен давать коэффициент 0.5 при максимальном контексте.");
+assertClose(experienceHigh.factors.find((factor) => factor.parameterId === "pastExperienceResonance")!.multiplier, 1.5, "Высокий резонанс прошлого опыта должен давать коэффициент 1.5 при максимальном контексте.");
+assert(experienceLow.emotionalImpactScore < neutralResult.emotionalImpactScore, "Низкий резонанс прошлого опыта должен ослаблять влияние похожего события.");
+assert(experienceHigh.emotionalImpactScore > neutralResult.emotionalImpactScore, "Высокий резонанс прошлого опыта должен усиливать влияние похожего события.");
+console.log("Крайние значения резонанса прошлого опыта: OK");
+
+const persistenceLow = evaluatePersonalityEventResponse({
+    profile: createProfile("npc-1", { negativeExperiencePersistence: 0 }),
+    context,
+});
+const persistenceHigh = evaluatePersonalityEventResponse({
+    profile: createProfile("npc-1", { negativeExperiencePersistence: 100 }),
+    context,
+});
+assertClose(persistenceLow.negativePersistenceMultiplier, 0.5, "Низкая устойчивость негативного опыта должна давать коэффициент 0.5.");
+assertClose(persistenceHigh.negativePersistenceMultiplier, 1.5, "Высокая устойчивость негативного опыта должна давать коэффициент 1.5.");
+assert(persistenceLow.lastingNegativeImpactScore! < neutralResult.lastingNegativeImpactScore!, "Низкая устойчивость негативного опыта должна уменьшать длительные последствия.");
+assert(persistenceHigh.lastingNegativeImpactScore! > neutralResult.lastingNegativeImpactScore!, "Высокая устойчивость негативного опыта должна увеличивать длительные последствия.");
+console.log("Крайние значения устойчивости негативного опыта: OK");
+
+const recoveryLow = evaluatePersonalityEventResponse({
+    profile: createProfile("npc-1", { emotionalRecoveryCapacity: 0 }),
+    context,
+});
+const recoveryHigh = evaluatePersonalityEventResponse({
+    profile: createProfile("npc-1", { emotionalRecoveryCapacity: 100 }),
+    context,
+});
+assertClose(recoveryLow.emotionalRecoveryMultiplier, 1.5, "Нулевая способность к восстановлению должна давать коэффициент 1.5.");
+assertClose(recoveryHigh.emotionalRecoveryMultiplier, 0.5, "Максимальная способность к восстановлению должна давать коэффициент 0.5.");
+assert(recoveryLow.lastingNegativeImpactScore! > neutralResult.lastingNegativeImpactScore!, "Низкая способность к восстановлению должна увеличивать длительные последствия.");
+assert(recoveryHigh.lastingNegativeImpactScore! < neutralResult.lastingNegativeImpactScore!, "Высокая способность к восстановлению должна уменьшать длительные последствия.");
+console.log("Крайние значения способности к эмоциональному восстановлению: OK");
+
 console.log("=== ВСЕ ТЕСТЫ ПРОЙДЕНЫ ===");
