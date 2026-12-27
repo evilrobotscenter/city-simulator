@@ -4,7 +4,9 @@ import {
 } from "../time/store";
 
 import {
+    getAllCharacters,
     getPlayerCharacter,
+    updateCharacter,
     updatePlayerCharacter,
     advanceCharacterStateSegment,
 } from "../character";
@@ -14,11 +16,11 @@ import type {
 } from "../character/sleepQuality";
 
 /**
- * Продвигает общие игровые часы и обновляет состояние игрока.
+ * Продвигает общие игровые часы один раз и обновляет состояние
+ * каждого зарегистрированного персонажа за тот же временной отрезок.
  *
- * Физиологическое обновление одного персонажа вынесено
- * в advanceCharacterStateSegment(), чтобы эту же механику
- * могли использовать NPC без повторного продвижения мировых часов.
+ * NPC пока сохраняют текущую активность (по умолчанию standing).
+ * Их самостоятельный выбор действий будет подключён отдельной системой.
  */
 export function advancePlayerTimeBy(
     minutes: number,
@@ -44,7 +46,7 @@ export function advancePlayerTimeBy(
         return;
     }
 
-    let character = getPlayerCharacter();
+    let player = getPlayerCharacter();
     let remainingMinutes = minutes;
 
     while (remainingMinutes > 0) {
@@ -68,23 +70,42 @@ export function advancePlayerTimeBy(
             );
         }
 
-        // Мировые часы продвигаются только один раз.
+        // Мировые часы продвигаются один раз на весь мир.
         advanceGameTimeBy(segmentMinutes);
 
         const totalMinutes =
             getGameTimeState().clock.totalMinutes;
 
-        character = advanceCharacterStateSegment(
-            character,
+        const dayEnded =
+            segmentMinutes === minutesUntilMidnight;
+
+        player = advanceCharacterStateSegment(
+            player,
             segmentMinutes,
             totalMinutes,
-            segmentMinutes === minutesUntilMidnight,
+            dayEnded,
             recoveryMultiplier,
             sleepSurface,
         );
 
+        // Каждый NPC получает тот же интервал, но не двигает часы повторно.
+        for (const character of getAllCharacters()) {
+            if (character.id === "player") {
+                continue;
+            }
+
+            const updatedCharacter = advanceCharacterStateSegment(
+                character,
+                segmentMinutes,
+                totalMinutes,
+                dayEnded,
+            );
+
+            updateCharacter(character.id, updatedCharacter);
+        }
+
         remainingMinutes -= segmentMinutes;
     }
 
-    updatePlayerCharacter(character);
+    updatePlayerCharacter(player);
 }
