@@ -26,6 +26,30 @@ import {
     createGoal,
 } from "../ai/goals/goalLifecycle";
 
+import {
+    addCharacterMotivationConflictContextFactor,
+    getCharacterMotivationConflictContextFactorCount,
+} from "../motivation/motivationConflictContextStore";
+
+import {
+    addCharacterMotivationHistoryRecord,
+    getCharacterMotivationHistoryCount,
+} from "../motivation/motivationHistoryStore";
+
+import {
+    addCharacterPersonalityFeatureHistoryRecord,
+    getCharacterPersonalityFeatureHistoryCount,
+} from "../personality/personalityFeatureHistoryStore";
+
+import {
+    registerSchedule,
+    getSchedule,
+} from "../schedule/scheduleStore";
+
+import type {
+    ScheduleEntry,
+} from "../schedule/types";
+
 function assert(
     condition: boolean,
     message: string,
@@ -250,6 +274,43 @@ expectError(
 
 console.log("Проверка некорректного обновления: OK");
 
+registerSchedule("npc_test_1", [{
+    id: "npc-test-work",
+    type: "work",
+    days: ["monday", "tuesday", "wednesday", "thursday", "friday"],
+    startMinuteOfDay: 540,
+    durationMinutes: 480,
+    priority: 80,
+    flexibility: 10,
+} satisfies ScheduleEntry]);
+
+addCharacterMotivationConflictContextFactor("npc_test_1", {
+    id: "temporary-pressure",
+    conflictRuleId: "career-family",
+    impact: 25,
+    description: "Временное обстоятельство для проверки удаления.",
+});
+
+addCharacterMotivationHistoryRecord({
+    id: "npc-test-motivation-history",
+    characterId: "npc_test_1",
+    motivationId: "family",
+    previous: { enabled: false, importance: 50 },
+    current: { enabled: true, importance: 60 },
+    reason: "Тестовая запись истории.",
+    occurredAtMinute: 10,
+});
+
+addCharacterPersonalityFeatureHistoryRecord({
+    id: "npc-test-personality-history",
+    characterId: "npc_test_1",
+    featureId: "fearOfAbandonment",
+    previous: 20,
+    current: 25,
+    reason: "Тестовая запись истории.",
+    occurredAtMinute: 10,
+});
+
 addCharacterGoal("player", createGoal({
     id: "player-preserved-goal",
     description: "Найти любимое место в городе",
@@ -281,6 +342,23 @@ assert(
     "При удалении NPC должны удаляться только его цели, сохраняя цели игрока.",
 );
 
+assert(
+    getSchedule("npc_test_1") === undefined &&
+    getCharacterMotivationConflictContextFactorCount("npc_test_1") === 0,
+    "При удалении NPC должны удаляться его расписание и действующие обстоятельства.",
+);
+
+assert(
+    getCharacterMotivationHistoryCount("npc_test_1") === 1 &&
+    getCharacterPersonalityFeatureHistoryCount("npc_test_1") === 1,
+    "Удаление NPC не должно уничтожать его исторические записи.",
+);
+
+expectError(
+    () => registerCharacter(createCharacter("npc_test_1", "Новый персонаж с чужим ID", 22)),
+    "ID удалённого NPC нельзя повторно использовать до полного сброса симуляции.",
+);
+
 expectError(
     () => removeCharacter("player"),
     "Игрока нельзя удалить отдельно от полного сброса.",
@@ -301,5 +379,18 @@ assert(
     "Полный сброс должен очищать цели старого игрока.",
 );
 
-console.log("Полный сброс реестра и целей: OK");
+assert(
+    getCharacterMotivationHistoryCount("npc_test_1") === 0 &&
+    getCharacterPersonalityFeatureHistoryCount("npc_test_1") === 0,
+    "Полный сброс должен очищать исторические хранилища.",
+);
+
+registerCharacter(createCharacter("npc_test_1", "Новый NPC после сброса", 22));
+assert(
+    getCharacter("npc_test_1")?.name === "Новый NPC после сброса",
+    "Полный сброс должен освобождать ID удалённых персонажей.",
+);
+removeCharacter("npc_test_1");
+
+console.log("Полный сброс и освобождение ID: OK");
 console.log("=== ВСЕ ТЕСТЫ ПРОЙДЕНЫ ===");
