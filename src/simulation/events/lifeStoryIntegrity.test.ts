@@ -92,6 +92,7 @@ function runTests(): void {
         description: "Будет удалена перед перенаправлением.",
         participantIds: ["alice"],
         eventIds: ["event-early"],
+        origin: "automatic",
     });
     removeLifeStory("redirect-source");
     registerLifeStoryIdRedirect("redirect-source", "redirect-target");
