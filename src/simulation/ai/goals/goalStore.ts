@@ -8,6 +8,22 @@ import type { GoalState } from "./goalTypes";
  */
 const goalsByCharacter = new Map<string, Map<string, GoalState>>();
 
+/**
+ * Создаёт пустое хранилище для нового персонажа.
+ * Повторная регистрация предотвращает случайное затирание целей.
+ */
+export function registerCharacterGoals(characterId: string): void {
+    validateCharacterId(characterId);
+
+    if (goalsByCharacter.has(characterId)) {
+        throw new Error(
+            `Хранилище целей персонажа "${characterId}" уже зарегистрировано.`,
+        );
+    }
+
+    goalsByCharacter.set(characterId, new Map<string, GoalState>());
+}
+
 function validateCharacterId(characterId: string): void {
     if (typeof characterId !== "string" || !characterId.trim()) {
         throw new Error("У персонажа должен быть корректный ID.");
