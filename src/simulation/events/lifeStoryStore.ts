@@ -285,7 +285,12 @@ export function removeLifeEventFromStory(
 ): boolean {
     const id = resolveLifeStoryId(storyId);
     const normalizedEventId = validateId(eventId, "ID события");
-    const story = getRequiredStory(id);
+    const story = storiesById.get(id);
+
+    if (!story) return false;
+    if (story.status === "archived") {
+        throw new Error(`Архивная история "${id}" доступна только для чтения.`);
+    }
 
     if (!story.eventIds.includes(normalizedEventId)) {
         return false;
@@ -341,7 +346,12 @@ export function removeLifeStoryParticipant(
         participantId,
         "ID участника",
     );
-    const story = getRequiredStory(id);
+    const story = storiesById.get(id);
+
+    if (!story) return false;
+    if (story.status === "archived") {
+        throw new Error(`Архивная история "${id}" доступна только для чтения.`);
+    }
 
     if (!story.participantIds.includes(normalizedParticipantId)) {
         return false;
