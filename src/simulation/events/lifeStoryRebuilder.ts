@@ -1,42 +1,42 @@
 import { getAllLifeEvents } from "./lifeEventStore";
 import { buildLifeStoriesForEvent } from "./lifeStoryBuilder";
+import { replaceAutomaticLifeStories } from "./lifeStoryStore";
+
+export type LifeStoryRebuildMode = "incremental" | "replaceGenerated";
 
 /**
- * Отчёт об инкрементальном восстановлении автоматических жизненных историй.
+ * Отчёт о восстановлении автоматически формируемых жизненных историй.
  *
  * Счётчики storiesCreated и storiesUpdated отражают количество операций
  * создания и обновления историй за проход, а не количество уникальных ID.
  */
 export interface LifeStoryRebuildResult {
-    mode: "incremental";
+    mode: LifeStoryRebuildMode;
     eventsProcessed: number;
     eventsSkipped: number;
     storiesCreated: number;
     storiesUpdated: number;
+    storiesRemoved: number;
     eventsThatMergedStories: number;
 }
 
-/**
- * Дополняет автоматически формируемые жизненные истории событиями из архива.
- *
- * События обрабатываются в хронологическом порядке; при одинаковом времени
- * сохраняется порядок регистрации в lifeEventStore.
- *
- * Уже отражённые события пропускаются builder-ом без повторного добавления.
- * Ручные и сюжетные истории не изменяются. Ошибка обработки прерывает проход
- * и передаётся вызывающему коду: частичный результат не маскируется.
- *
- * Функция не очищает истории и не удаляет перенаправления ID.
- */
-export function rebuildAutomaticLifeStories(): LifeStoryRebuildResult {
+export interface LifeStoryRebuildOptions {
+    /** По умолчанию используется безопасное инкрементальное дополнение. */
+    mode?: LifeStoryRebuildMode;
+}
+
+function buildFromArchive(
+    mode: LifeStoryRebuildMode,
+): LifeStoryRebuildResult {
     const events = getAllLifeEvents();
 
     const result: LifeStoryRebuildResult = {
-        mode: "incremental",
+        mode,
         eventsProcessed: 0,
         eventsSkipped: 0,
         storiesCreated: 0,
         storiesUpdated: 0,
+        storiesRemoved: 0,
         eventsThatMergedStories: 0,
     };
 
@@ -60,4 +60,37 @@ export function rebuildAutomaticLifeStories(): LifeStoryRebuildResult {
     }
 
     return result;
+}
+
+/**
+ * Восстанавливает автоматические истории из полного архива событий.
+ *
+ * incremental дополняет существующие истории без очистки.
+ * replaceGenerated удаляет только origin=automatic, очищает перенаправления
+ * на удалённые истории и перестраивает их заново. Если перестройка завершится
+ * ошибкой, состояние хранилища историй и перенаправлений откатывается.
+ *
+ * Истории origin=manual и origin=script не изменяются.
+ */
+export function rebuildAutomaticLifeStories(
+    options: LifeStoryRebuildOptions = {},
+): LifeStoryRebuildResult {
+    const mode = options.mode ?? "incremental";
+
+    if (mode === "incremental") {
+        return buildFromArchive(mode);
+    }
+
+    if (mode === "replaceGenerated") {
+        const replacement = replaceAutomaticLifeStories(() =>
+            buildFromArchive(mode),
+        );
+
+        return {
+            ...replacement.result,
+            storiesRemoved: replacement.removedCount,
+        };
+    }
+
+    throw new Error(`Неизвестный режим восстановления историй: ${String(mode)}.`);
 }
