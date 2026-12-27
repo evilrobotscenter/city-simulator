@@ -7,6 +7,7 @@ import {
     getLifeStoryById,
     getLifeStoryCount,
     registerLifeStoryIdRedirect,
+    removeLifeStory,
     resetLifeStoryStore,
     resolveLifeStoryId,
 } from "./lifeStoryStore";
@@ -163,6 +164,28 @@ function runTests(): void {
         "Повторное объединение по старым ID не должно менять результат.",
     );
     console.log("Идемпотентность повторного объединения: OK");
+
+    assert(
+        removeLifeStory("story-ac"),
+        "Финальную автоматическую историю должно быть возможно удалить.",
+    );
+    assert(
+        resolveLifeStoryId("legacy-story-ab") === "legacy-story-ab" &&
+            resolveLifeStoryId("story-ab") === "story-ab" &&
+            getLifeStoryById("legacy-story-ab") === undefined,
+        "Удаление конечной истории должно очистить всю цепочку перенаправлений без висячих ссылок.",
+    );
+    addLifeStory(makeStory(
+        "legacy-story-ab",
+        "Повторно используемый ID",
+        ["alice"],
+        ["event-reused"],
+    ));
+    assert(
+        getLifeStoryById("legacy-story-ab")?.id === "legacy-story-ab",
+        "После очистки перенаправления старый ID снова должен быть доступен.",
+    );
+    console.log("Очистка цепочки перенаправлений при удалении цели: OK");
 
     resetLifeStoryStore();
     resetLifeEventStore();
