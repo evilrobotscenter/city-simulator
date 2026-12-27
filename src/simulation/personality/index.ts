@@ -8,3 +8,4 @@ export * from "./individualPersonalityFeatureProfile";
 export * from "./personalityFeatureRelations";
 export * from "./personalityFeatureGeneration";
 export * from "./personalityFeatureEventRules";
+export * from "./personalityFeatureEventRuleApplication";
