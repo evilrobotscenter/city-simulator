@@ -2,6 +2,7 @@ import {
     addCharacterGoal,
     getCharacterGoal,
     getCharacterGoals,
+    getActiveCharacterGoals,
     getCharacterGoalTree,
     getCharacterRootGoals,
     getCharacterSubgoals,
@@ -288,6 +289,42 @@ assertThrows(
     "Нельзя возобновить отсутствующую цель.",
 );
 console.log("Защита некорректной приостановки и возобновления: OK");
+
+// Проверка списка активных целей и сортировки по приоритету.
+addCharacterGoal("npc-1", createGoal({
+    id: "exercise",
+    description: "Улучшить физическую форму",
+    horizon: "medium_term",
+    priority: 75,
+    createdAtMinute: 185,
+}));
+
+addCharacterGoal("npc-1", createGoal({
+    id: "visit-friend",
+    description: "Навестить друга",
+    horizon: "short_term",
+    priority: 75,
+    createdAtMinute: 185,
+}));
+
+const activeGoals = getActiveCharacterGoals("npc-1");
+
+assert(
+    activeGoals.map((goal) => goal.id).join(",") ===
+        "exercise,visit-friend,learn-cooking",
+    "Активные цели должны сортироваться по убыванию приоритета, сохраняя порядок при равенстве.",
+);
+assert(
+    activeGoals.every((goal) => goal.status === "active"),
+    "В списке активных целей не должно быть приостановленных или завершённых целей.",
+);
+console.log("Получение активных целей по приоритету: OK");
+
+assert(
+    getActiveCharacterGoals("unknown-npc").length === 0,
+    "Для персонажа без хранилища должен возвращаться пустой список.",
+);
+console.log("Пустой список активных целей: OK");
 
 removeCharacterGoals("npc-1");
 
