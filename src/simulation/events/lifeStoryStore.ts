@@ -14,6 +14,71 @@ import { getLifeEventById } from "./lifeEventStore";
  */
 const storiesById = new Map<string, LifeStory>();
 
+/**
+ * Перенаправления устаревших ID на актуальные истории.
+ * Значения могут ссылаться на другие перенаправления: это позволяет
+ * объединять истории несколько раз, не теряя самые старые ID.
+ */
+const lifeStoryIdRedirects = new Map<string, string>();
+
+/**
+ * Разрешает цепочку перенаправлений и возвращает актуальный ID.
+ * Для обычного ID возвращает исходное значение.
+ */
+export function resolveLifeStoryId(storyId: string): string {
+    let currentId = validateId(storyId, "ID истории");
+    const visited = new Set<string>();
+
+    while (lifeStoryIdRedirects.has(currentId)) {
+        if (visited.has(currentId)) {
+            throw new Error("Обнаружен цикл перенаправлений ID жизненных историй.");
+        }
+
+        visited.add(currentId);
+        currentId = lifeStoryIdRedirects.get(currentId)!;
+    }
+
+    return currentId;
+}
+
+/**
+ * Регистрирует устаревший ID как перенаправление на существующую историю.
+ *
+ * Старый ID не должен принадлежать активной истории: перед регистрацией
+ * перенаправления вызывающая операция должна перенести необходимые данные
+ * в целевую историю и удалить исходную. Целевой ID разрешается до конечного,
+ * поэтому допускаются цепочки последовательных объединений.
+ */
+export function registerLifeStoryIdRedirect(
+    oldStoryId: string,
+    targetStoryId: string,
+): void {
+    const oldId = validateId(oldStoryId, "Устаревший ID истории");
+    const targetId = validateId(targetStoryId, "Целевой ID истории");
+
+    if (oldId === targetId) {
+        throw new Error("Нельзя перенаправить ID истории на самого себя.");
+    }
+
+    if (storiesById.has(oldId) || lifeStoryIdRedirects.has(oldId)) {
+        throw new Error(`ID истории "${oldId}" уже используется.`);
+    }
+
+    const resolvedTargetId = resolveLifeStoryId(targetId);
+
+    if (oldId === resolvedTargetId) {
+        throw new Error("Перенаправление создаёт цикл ID жизненных историй.");
+    }
+
+    if (!storiesById.has(resolvedTargetId)) {
+        throw new Error(
+            `Целевая жизненная история с ID "${resolvedTargetId}" не найдена.`,
+        );
+    }
+
+    lifeStoryIdRedirects.set(oldId, resolvedTargetId);
+}
+
 function validateId(value: string, label: string): string {
     if (typeof value !== "string" || !value.trim()) {
         throw new Error(`${label} должен быть непустой строкой.`);
@@ -31,7 +96,7 @@ function copyLifeStory(story: LifeStory): LifeStory {
 }
 
 function getRequiredStory(storyId: string): LifeStory {
-    const id = validateId(storyId, "ID истории");
+    const id = resolveLifeStoryId(storyId);
     const story = storiesById.get(id);
 
     if (!story) {
@@ -56,7 +121,7 @@ export function addLifeStory(input: LifeStoryInput): void {
 export function getLifeStoryById(
     storyId: string,
 ): Readonly<LifeStory> | undefined {
-    const id = validateId(storyId, "ID истории");
+    const id = resolveLifeStoryId(storyId);
     const story = storiesById.get(id);
 
     return story ? copyLifeStory(story) : undefined;
@@ -96,8 +161,18 @@ export function getLifeStoryCount(): number {
 
 /** Удаляет историю по ID. Возвращает true, если она существовала. */
 export function removeLifeStory(storyId: string): boolean {
-    const id = validateId(storyId, "ID истории");
-    return storiesById.delete(id);
+    const id = resolveLifeStoryId(storyId);
+    const removed = storiesById.delete(id);
+
+    if (removed) {
+        for (const [oldId, targetId] of lifeStoryIdRedirects) {
+            if (resolveLifeStoryId(targetId) === id) {
+                lifeStoryIdRedirects.delete(oldId);
+            }
+        }
+    }
+
+    return removed;
 }
 
 /**
@@ -248,4 +323,5 @@ export function removeLifeStoryParticipant(
 /** Очищает хранилище; предназначено для тестов и сброса симуляции. */
 export function resetLifeStoryStore(): void {
     storiesById.clear();
+    lifeStoryIdRedirects.clear();
 }
