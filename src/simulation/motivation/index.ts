@@ -12,3 +12,4 @@ export * from "./motivationConflictEvaluation";
 export * from "./motivationConflictContext";
 export * from "./motivationConflictContextEvaluation";
 export * from "./motivationConflictContextStore";
+export * from "./characterMotivationConflictEvaluation";
