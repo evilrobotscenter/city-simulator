@@ -172,3 +172,63 @@ export function inspectLifeStoryIntegrity(): LifeStoryIntegrityReport {
         isValid: !issues.some((issue) => issue.severity === "error"),
     };
 }
+
+
+const ISSUE_LABELS: Record<LifeStoryIntegrityIssueCode, string> = {
+    missing_event: "Отсутствует событие",
+    event_participants_mismatch: "Несовпадение участников",
+    chronology_violation: "Нарушена хронология",
+    invalid_redirect: "Некорректное перенаправление",
+    redirect_cycle: "Цикл перенаправлений",
+    invalid_origin: "Некорректное происхождение",
+    participant_without_events: "Участник без связанных событий",
+};
+
+/**
+ * Преобразует результат диагностики в удобный текстовый отчёт.
+ * Функция форматирования не обращается к хранилищам и ничего не изменяет.
+ */
+export function formatLifeStoryIntegrityReport(
+    report: LifeStoryIntegrityReport,
+): string {
+    const errors = report.issues.filter((issue) => issue.severity === "error");
+    const warnings = report.issues.filter((issue) => issue.severity === "warning");
+
+    const lines = [
+        "=== ПРОВЕРКА ЖИЗНЕННЫХ ИСТОРИЙ ===",
+        "",
+        `Проверено историй: ${report.checkedStories}`,
+        `Проверено ссылок на события: ${report.checkedEventReferences}`,
+        `Проверено перенаправлений: ${report.checkedRedirects}`,
+        "",
+        `ОШИБКИ: ${errors.length}`,
+        `ПРЕДУПРЕЖДЕНИЯ: ${warnings.length}`,
+    ];
+
+    if (report.issues.length > 0) {
+        lines.push("");
+
+        for (const issue of report.issues) {
+            const prefix = issue.severity === "error"
+                ? "[ОШИБКА]"
+                : "[ПРЕДУПРЕЖДЕНИЕ]";
+            const label = ISSUE_LABELS[issue.code] ?? issue.code;
+            const subject = issue.storyId
+                ? ` История: ${issue.storyId}.`
+                : issue.redirectId
+                    ? ` ID перенаправления: ${issue.redirectId}.`
+                    : "";
+
+            lines.push(`${prefix} ${label}.${subject} ${issue.message}`);
+        }
+    }
+
+    lines.push(
+        "",
+        report.isValid
+            ? "Результат: ошибок целостности не обнаружено."
+            : "Результат: обнаружены ошибки целостности.",
+    );
+
+    return lines.join("\\n");
+}
