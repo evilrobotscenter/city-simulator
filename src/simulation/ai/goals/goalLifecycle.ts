@@ -3,12 +3,18 @@ import type {
     GoalHorizon,
     GoalState,
     GoalStatus,
+    GoalRequirement,
 } from "./goalTypes";
 
 const GOAL_HORIZONS: readonly GoalHorizon[] = [
     "short_term",
     "medium_term",
     "long_term",
+];
+
+const GOAL_REQUIREMENTS: readonly GoalRequirement[] = [
+    "required",
+    "optional",
 ];
 
 const GOAL_STATUSES: readonly GoalStatus[] = [
@@ -43,6 +49,20 @@ function validateGoal(goal: GoalState): void {
         (typeof goal.parentGoalId !== "string" || !goal.parentGoalId.trim())
     ) {
         throw new Error("ID родительской цели должен быть непустой строкой.");
+    }
+
+    if (
+        goal.parentGoalRequirement !== undefined &&
+        !GOAL_REQUIREMENTS.includes(goal.parentGoalRequirement)
+    ) {
+        throw new Error("Указан неизвестный тип зависимости подцели.");
+    }
+
+    if (
+        goal.parentGoalId === undefined &&
+        goal.parentGoalRequirement !== undefined
+    ) {
+        throw new Error("Тип зависимости можно указать только для подцели.");
     }
 
     if (!GOAL_HORIZONS.includes(goal.horizon)) {
@@ -117,6 +137,20 @@ export function createGoal(input: CreateGoalInput): GoalState {
         throw new Error("ID родительской цели должен быть непустой строкой.");
     }
 
+    if (
+        input.parentGoalRequirement !== undefined &&
+        !GOAL_REQUIREMENTS.includes(input.parentGoalRequirement)
+    ) {
+        throw new Error("Указан неизвестный тип зависимости подцели.");
+    }
+
+    if (
+        input.parentGoalId === undefined &&
+        input.parentGoalRequirement !== undefined
+    ) {
+        throw new Error("Тип зависимости можно указать только для подцели.");
+    }
+
     if (!GOAL_HORIZONS.includes(input.horizon)) {
         throw new Error("Указан неизвестный временной горизонт цели.");
     }
@@ -143,7 +177,10 @@ export function createGoal(input: CreateGoalInput): GoalState {
         id: input.id,
         description: input.description,
         ...(input.parentGoalId !== undefined
-            ? { parentGoalId: input.parentGoalId }
+            ? {
+                parentGoalId: input.parentGoalId,
+                parentGoalRequirement: input.parentGoalRequirement ?? "required",
+            }
             : {}),
         horizon: input.horizon,
         priority: input.priority,
