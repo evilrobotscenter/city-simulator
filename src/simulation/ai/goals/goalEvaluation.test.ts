@@ -1,4 +1,10 @@
-import { evaluateGoal } from "./goalEvaluation";
+import { evaluateCharacterGoals, evaluateGoal } from "./goalEvaluation";
+import {
+    addCharacterGoal,
+    getCharacterGoals,
+    pauseCharacterGoal,
+    resetGoalStore,
+} from "./goalStore";
 import { createGoal, changeGoalStatus } from "./goalLifecycle";
 import type { UtilityFactor } from "../utilityTypes";
 
@@ -109,5 +115,90 @@ assert(
     "Оценка не должна менять исходное состояние цели.",
 );
 console.log("Оценка не изменяет состояние цели: OK");
+
+// Интеграционные тесты ранжирования целей персонажа.
+resetGoalStore();
+
+const firstGoal = createGoal({
+    id: "learn-language",
+    description: "Выучить язык",
+    horizon: "long_term",
+    priority: 70,
+    createdAtMinute: 0,
+});
+const secondGoal = createGoal({
+    id: "find-home",
+    description: "Найти жильё",
+    horizon: "short_term",
+    priority: 60,
+    createdAtMinute: 0,
+});
+const thirdGoal = createGoal({
+    id: "make-friends",
+    description: "Завести друзей",
+    horizon: "medium_term",
+    priority: 60,
+    createdAtMinute: 0,
+});
+
+addCharacterGoal("npc-1", firstGoal);
+addCharacterGoal("npc-1", secondGoal);
+addCharacterGoal("npc-1", thirdGoal);
+
+const rankedGoals = evaluateCharacterGoals("npc-1");
+
+assert(
+    rankedGoals.length === 3 &&
+    rankedGoals[0]?.goalId === "learn-language",
+    "Активные цели должны возвращаться по убыванию оценки.",
+);
+assert(
+    rankedGoals[1]?.goalId === "find-home" &&
+    rankedGoals[2]?.goalId === "make-friends",
+    "При равных оценке и приоритете должен сохраняться порядок регистрации.",
+);
+console.log("Ранжирование активных целей: OK");
+
+const contextualRanking = evaluateCharacterGoals(
+    "npc-1",
+    new Map([
+        ["make-friends", [
+            { id: "social_opportunity", value: 100, weight: 100 },
+        ]],
+    ]),
+);
+
+assert(
+    contextualRanking[0]?.goalId === "make-friends",
+    "Ситуационные факторы должны менять порядок целей.",
+);
+console.log("Ранжирование с ситуационными факторами: OK");
+
+pauseCharacterGoal("npc-1", "find-home", 10);
+const afterPause = evaluateCharacterGoals("npc-1");
+
+assert(
+    afterPause.length === 2 &&
+    !afterPause.some((item) => item.goalId === "find-home"),
+    "Приостановленные цели не должны попадать в ранжированный список.",
+);
+console.log("Исключение приостановленных целей: OK");
+
+const emptyRanking = evaluateCharacterGoals("unknown-npc");
+assert(
+    emptyRanking.length === 0,
+    "Для персонажа без зарегистрированных целей должен возвращаться пустой список.",
+);
+console.log("Пустой список целей: OK");
+
+const storedGoals = getCharacterGoals("npc-1");
+assert(
+    storedGoals.length === 3 &&
+    storedGoals.find((item) => item.id === "find-home")?.status === "paused",
+    "Оценка и ранжирование не должны изменять состояния целей.",
+);
+console.log("Ранжирование не изменяет хранилище: OK");
+
+resetGoalStore();
 
 console.log("=== ВСЕ ТЕСТЫ ПРОЙДЕНЫ ===");
