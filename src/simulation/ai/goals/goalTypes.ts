@@ -57,6 +57,6 @@ export interface CreateGoalInput {
  * Содержит копию цели и вложенные подцели в порядке их регистрации.
  */
 export interface GoalTreeNode {
-    goal: Readonly<GoalState>;
-    subgoals: ReadonlyArray<GoalTreeNode>;
+    readonly goal: Readonly<GoalState>;
+    readonly subgoals: ReadonlyArray<GoalTreeNode>;
 }
