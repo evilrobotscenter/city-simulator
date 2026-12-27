@@ -21,8 +21,17 @@ export type LifeEventDetailValue = string | number | boolean | null;
  * Участники и место задаются идентификаторами; проверка их существования
  * относится к будущему уровню интеграции с реестрами мира.
  */
+export type LifeEventStatus = "active" | "retracted";
+
+export interface LifeEventRetraction {
+    reason: string;
+    retractedAtMinute: number;
+}
+
 export interface LifeEvent {
     id: string;
+    status: LifeEventStatus;
+    retraction?: LifeEventRetraction;
     type: LifeEventType;
     occurredAtMinute: number;
     participantIds: ReadonlyArray<string>;
@@ -145,6 +154,7 @@ export function createLifeEvent(input: LifeEventInput): LifeEvent {
 
     return {
         id: input.id.trim(),
+        status: "active",
         type: input.type,
         occurredAtMinute: input.occurredAtMinute,
         participantIds,
