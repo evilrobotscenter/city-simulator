@@ -61,6 +61,8 @@ const npc = createCharacter(
     25,
 );
 
+const originalInventoryItems = npc.inventory.items.map((item) => ({ ...item }));
+
 registerCharacter(npc);
 registerCharacterLocation("npc_test_1", "harbor");
 
@@ -120,7 +122,11 @@ const registeredNpc = getCharacter("npc_test_1");
 assert(
     registeredNpc?.name === "Тестовый NPC" &&
     registeredNpc.needs.needs.hunger === 85 &&
-    registeredNpc.inventory.items.length === 0,
+    registeredNpc.inventory.items.length === originalInventoryItems.length &&
+    registeredNpc.inventory.items.every((item, index) =>
+        item.itemId === originalInventoryItems[index].itemId &&
+        item.quantity === originalInventoryItems[index].quantity
+    ),
     "Изменение исходного объекта после регистрации не должно менять хранилище.",
 );
 
@@ -153,7 +159,11 @@ const npcAfterGetterMutation = getCharacter("npc_test_1");
 
 assert(
     npcAfterGetterMutation?.needs.needs.hunger === 85 &&
-    npcAfterGetterMutation.inventory.items.length === 0 &&
+    npcAfterGetterMutation.inventory.items.length === originalInventoryItems.length &&
+    npcAfterGetterMutation.inventory.items.every((item, index) =>
+        item.itemId === originalInventoryItems[index].itemId &&
+        item.quantity === originalInventoryItems[index].quantity
+    ) &&
     npcAfterGetterMutation.health.injuries.length === 0,
     "Изменение вложенных данных полученного снимка не должно менять хранилище.",
 );
@@ -176,7 +186,11 @@ npcFromList.inventory.items.push({
 
 assert(
     getCharacter("npc_test_1")?.body.weightKg === 58 &&
-    getCharacter("npc_test_1")?.inventory.items.length === 0,
+    getCharacter("npc_test_1")?.inventory.items.length === originalInventoryItems.length &&
+    getCharacter("npc_test_1")?.inventory.items.every((item, index) =>
+        item.itemId === originalInventoryItems[index].itemId &&
+        item.quantity === originalInventoryItems[index].quantity
+    ),
     "Изменение элемента общего списка не должно менять хранилище.",
 );
 
