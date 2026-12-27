@@ -48,6 +48,9 @@ function getRequiredEvent(eventId: string): Readonly<LifeEvent> {
     if (!event) {
         throw new Error(`Жизненное событие с ID "${eventId.trim()}" не найдено.`);
     }
+    if (event.status === "retracted") {
+        throw new Error(`Отозванное событие "${eventId.trim()}" нельзя использовать для объединения историй.`);
+    }
 
     if (!RELATIONSHIP_EVENT_TYPES.has(event.type)) {
         throw new Error("Объединять истории можно только связывающим событием отношений.");
