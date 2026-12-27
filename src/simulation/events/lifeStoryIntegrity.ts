@@ -4,6 +4,7 @@ import type { LifeStoryOrigin } from "./lifeStory";
 
 export type LifeStoryIntegrityIssueCode =
     | "missing_event"
+    | "retracted_event_in_story"
     | "event_participants_mismatch"
     | "chronology_violation"
     | "invalid_redirect"
@@ -73,6 +74,16 @@ export function inspectLifeStoryIntegrity(): LifeStoryIntegrityReport {
                     message: `История "${story.id}" ссылается на отсутствующее событие "${eventId}".`,
                 });
                 continue;
+            }
+
+            if (event.status === "retracted") {
+                issues.push({
+                    code: "retracted_event_in_story",
+                    severity: "warning",
+                    storyId: story.id,
+                    eventId,
+                    message: `История "${story.id}" сохраняет ссылку на отозванное событие "${eventId}".`,
+                });
             }
 
             const matchingParticipants = event.participantIds.filter((id) =>
@@ -176,6 +187,7 @@ export function inspectLifeStoryIntegrity(): LifeStoryIntegrityReport {
 
 const ISSUE_LABELS: Record<LifeStoryIntegrityIssueCode, string> = {
     missing_event: "Отсутствует событие",
+    retracted_event_in_story: "История содержит отозванное событие",
     event_participants_mismatch: "Несовпадение участников",
     chronology_violation: "Нарушена хронология",
     invalid_redirect: "Некорректное перенаправление",
