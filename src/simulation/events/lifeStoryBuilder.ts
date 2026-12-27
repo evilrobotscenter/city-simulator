@@ -76,6 +76,8 @@ export interface LifeStoryBuildResult {
     storyIds: string[];
     createdStoryIds: string[];
     updatedStoryIds: string[];
+    /** Истории, которые обновились именно из-за объединения. */
+    mergedStoryIds: string[];
 }
 
 interface StoryTarget {
@@ -132,6 +134,7 @@ export function buildLifeStoriesForEvent(eventId: string): LifeStoryBuildResult 
         storyIds: [],
         createdStoryIds: [],
         updatedStoryIds: [],
+        mergedStoryIds: [],
     };
 
     const rule = RULES[event.type];
@@ -152,6 +155,7 @@ export function buildLifeStoriesForEvent(eventId: string): LifeStoryBuildResult 
             result.storyIds.push(integration.storyId);
             if (integration.merged) {
                 result.updatedStoryIds.push(integration.storyId);
+                result.mergedStoryIds.push(integration.storyId);
             }
             return result;
         }
