@@ -113,6 +113,58 @@ function runTests(): void {
         "Повторное восстановление не должно создавать дубликаты историй.",
     );
 
+    const replacement = rebuildAutomaticLifeStories({
+        mode: "replaceGenerated",
+    });
+
+    assert(
+        replacement.mode === "replaceGenerated" &&
+            replacement.storiesRemoved === 2 &&
+            replacement.storiesCreated === 2 &&
+            replacement.eventsThatMergedStories === 1,
+        "Полная перестройка должна удалить старые автоматические истории и создать их заново.",
+    );
+    assert(
+        getLifeStoryById("auto:relationships:alice|carol") === undefined,
+        "Устаревший ID удалённой автоматической истории не должен сохраняться.",
+    );
+    assert(
+        getLifeStoryById("manual-alice")?.origin === "manual" &&
+            getLifeStoryById("script-alice-carol")?.origin === "script",
+        "Полная перестройка должна сохранить ручные и сюжетные истории.",
+    );
+    assert(
+        getAllLifeStories().length === 4,
+        "После перестройки должны остаться две автоматические и две пользовательские истории.",
+    );
+
+    resetLifeEventStore();
+    resetLifeStoryStore();
+
+    addLifeEvent(makeEvent("collision-job", "got_job", 10, ["alice"]));
+    addLifeStory({
+        id: "auto:work:alice",
+        title: "Ручная история с конфликтующим ID",
+        description: "Проверка отката.",
+        participantIds: ["alice"],
+        eventIds: ["collision-job"],
+        origin: "manual",
+    });
+
+    let replacementFailed = false;
+    try {
+        rebuildAutomaticLifeStories({ mode: "replaceGenerated" });
+    } catch {
+        replacementFailed = true;
+    }
+
+    assert(replacementFailed, "Конфликт ID должен прерывать полную перестройку.");
+    assert(
+        getLifeStoryById("auto:work:alice")?.origin === "manual" &&
+            getAllLifeStories().length === 1,
+        "При ошибке перестройки исходное хранилище должно быть восстановлено.",
+    );
+
     resetLifeEventStore();
     resetLifeStoryStore();
 
@@ -120,6 +172,9 @@ function runTests(): void {
     console.log("Объединение связанных историй при восстановлении: OK");
     console.log("Защита ручных и сюжетных историй: OK");
     console.log("Идемпотентность повторного восстановления: OK");
+    console.log("Полная перестройка только автоматических историй: OK");
+    console.log("Очистка перенаправлений удалённых историй: OK");
+    console.log("Откат при ошибке перестройки: OK");
     console.log("=== ВСЕ ТЕСТЫ ПРОЙДЕНЫ ===");
 }
 
