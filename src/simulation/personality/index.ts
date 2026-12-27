@@ -18,3 +18,4 @@ export * from "./personalityFeatureEventProcessing";
 export * from "./personalityFeatureEventRuleContextApplication";
 export * from "./personalityEventResponseCatalog";
 export * from "./individualPersonalityEventResponseProfile";
+export * from "./personalityEventResponseEvaluation";
