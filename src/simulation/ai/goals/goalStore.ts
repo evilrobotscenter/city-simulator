@@ -1,0 +1,122 @@
+import type { GoalState } from "./goalTypes";
+
+/**
+ * Хранилище целей персонажей.
+ *
+ * Цели разных персонажей изолированы друг от друга.
+ * Завершённые и отменённые цели сохраняются в истории.
+ */
+const goalsByCharacter = new Map<string, Map<string, GoalState>>();
+
+function validateCharacterId(characterId: string): void {
+    if (typeof characterId !== "string" || !characterId.trim()) {
+        throw new Error("У персонажа должен быть корректный ID.");
+    }
+}
+
+function validateGoalId(goalId: string): void {
+    if (typeof goalId !== "string" || !goalId.trim()) {
+        throw new Error("У цели должен быть корректный ID.");
+    }
+}
+
+/**
+ * Регистрирует цель у персонажа.
+ * Повторное использование ID у одного персонажа запрещено,
+ * даже если предыдущая цель уже завершена или отменена.
+ */
+export function addCharacterGoal(
+    characterId: string,
+    goal: GoalState,
+): void {
+    validateCharacterId(characterId);
+    validateGoalId(goal.id);
+
+    let characterGoals = goalsByCharacter.get(characterId);
+
+    if (characterGoals?.has(goal.id)) {
+        throw new Error(
+            `Цель с ID "${goal.id}" уже существует у персонажа "${characterId}".`,
+        );
+    }
+
+    if (!characterGoals) {
+        characterGoals = new Map<string, GoalState>();
+        goalsByCharacter.set(characterId, characterGoals);
+    }
+
+    characterGoals.set(goal.id, { ...goal });
+}
+
+/** Возвращает цель персонажа по ID. */
+export function getCharacterGoal(
+    characterId: string,
+    goalId: string,
+): Readonly<GoalState> | undefined {
+    validateCharacterId(characterId);
+    validateGoalId(goalId);
+
+    const goal = goalsByCharacter.get(characterId)?.get(goalId);
+
+    return goal ? { ...goal } : undefined;
+}
+
+/** Возвращает все цели персонажа, включая историю. */
+export function getCharacterGoals(
+    characterId: string,
+): ReadonlyArray<Readonly<GoalState>> {
+    validateCharacterId(characterId);
+
+    const characterGoals = goalsByCharacter.get(characterId);
+
+    if (!characterGoals) {
+        return [];
+    }
+
+    return [...characterGoals.values()].map((goal) => ({ ...goal }));
+}
+
+/**
+ * Заменяет состояние существующей цели.
+ * ID цели менять нельзя. История не удаляется при смене статуса.
+ */
+export function updateCharacterGoal(
+    characterId: string,
+    goalId: string,
+    updatedGoal: GoalState,
+): void {
+    validateCharacterId(characterId);
+    validateGoalId(goalId);
+    validateGoalId(updatedGoal.id);
+
+    const characterGoals = goalsByCharacter.get(characterId);
+    const existingGoal = characterGoals?.get(goalId);
+
+    if (!existingGoal) {
+        throw new Error(
+            `Цель с ID "${goalId}" не найдена у персонажа "${characterId}".`,
+        );
+    }
+
+    if (updatedGoal.id !== goalId) {
+        throw new Error(
+            "ID обновляемой цели не совпадает с ID записи.",
+        );
+    }
+
+    characterGoals!.set(goalId, { ...updatedGoal });
+}
+
+/**
+ * Удаляет все цели персонажа.
+ * Предназначено для будущей интеграции с удалением NPC и сбросом мира.
+ */
+export function removeCharacterGoals(characterId: string): void {
+    validateCharacterId(characterId);
+    goalsByCharacter.delete(characterId);
+}
+
+/** Полностью очищает хранилище. Используется тестами и сбросом симуляции. */
+export function resetGoalStore(): void {
+    goalsByCharacter.clear();
+}
