@@ -86,7 +86,8 @@ const communication = evaluated.find(
     (item) => item.needId === "communication",
 );
 assert(
-    communication?.priority === communication.drive * 0.5,
+    communication !== undefined &&
+    communication.priority === communication.drive * 0.5,
     "Нулевой контекст должен снижать практический приоритет вдвое, но не обнулять его.",
 );
 console.log("Влияние неблагоприятного контекста: OK");
