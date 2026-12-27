@@ -220,7 +220,6 @@ function runTests(): void {
         "Событие с равным временем должно вставляться после существующего события этого времени.",
     );
 
-    addLifeEventToStory("mutable-story", "event-late");
     assertThrows(
         () => addLifeEventToStory("mutable-story", "event-late"),
         "Повторное добавление события в историю должно отклоняться.",
@@ -243,8 +242,12 @@ function runTests(): void {
         getLifeEventById("event-middle") !== undefined,
         "Удаление ссылки из истории не должно удалять само событие.",
     );
+    addLifeStory(makeStory({
+        id: "single-event-story",
+        eventIds: ["event-early"],
+    }));
     assertThrows(
-        () => removeLifeEventFromStory("mutable-story", "event-early"),
+        () => removeLifeEventFromStory("single-event-story", "event-early"),
         "Нельзя удалять последнее событие истории.",
     );
     console.log("Удаление события только из истории: OK");
