@@ -198,6 +198,7 @@ export function mergeLifeStoriesForLinkingEvent(
         participantIds,
         eventIds: sortedEventIds,
         origin: primaryStory.origin,
+        status: "active",
     };
 
     applyLifeStoryMerge(
