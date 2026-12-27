@@ -25,6 +25,11 @@ const RELATIONSHIP_EVENT_TYPES: ReadonlySet<LifeEventType> = new Set([
     "reconciliation",
 ]);
 
+/** Проверяет, относится ли тип события к общей истории отношений. */
+export function isRelationshipLifeEventType(type: LifeEventType): boolean {
+    return RELATIONSHIP_EVENT_TYPES.has(type);
+}
+
 export interface LifeStoryMergeResult {
     eventId: string;
     primaryStoryId: string;
@@ -71,11 +76,13 @@ function getRelationshipEvents(story: Readonly<LifeStory>): ReadonlyArray<Readon
     });
 }
 
-function hasDirectLink(
+/** Проверяет, что событие напрямую связывает разные ветви участников двух историй. */
+export function hasDirectRelationshipLink(
     event: Readonly<LifeEvent>,
     first: Readonly<LifeStory>,
     second: Readonly<LifeStory>,
 ): boolean {
+    if (!isRelationshipLifeEventType(event.type)) return false;
     const firstParticipants = new Set(first.participantIds);
     const secondParticipants = new Set(second.participantIds);
     const firstOnly = first.participantIds.filter((id) => !secondParticipants.has(id));
@@ -143,7 +150,7 @@ export function mergeLifeStoriesForLinkingEvent(
     const firstEvents = getRelationshipEvents(firstStory);
     const secondEvents = getRelationshipEvents(secondStory);
 
-    if (!hasDirectLink(linkingEvent, firstStory, secondStory)) {
+    if (!hasDirectRelationshipLink(linkingEvent, firstStory, secondStory)) {
         throw new Error(
             "Событие не связывает участников обеих историй напрямую.",
         );
@@ -281,7 +288,7 @@ export function integrateRelationshipEventWithExistingStories(
                 const first = currentStories[firstIndex];
                 const second = currentStories[secondIndex];
 
-                if (!hasDirectLink(linkingEvent, first, second)) {
+                if (!hasDirectRelationshipLink(linkingEvent, first, second)) {
                     continue;
                 }
 
