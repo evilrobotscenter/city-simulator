@@ -7,6 +7,10 @@ import {
     resetLifeStoryStore,
 } from "./lifeStoryStore";
 import { rebuildAutomaticLifeStories } from "./lifeStoryRebuilder";
+import {
+    inspectLifeStoryIntegrity,
+    formatLifeStoryIntegrityReport,
+} from "./lifeStoryIntegrity";
 
 function assert(condition: unknown, message: string): asserts condition {
     if (!condition) {
@@ -113,6 +117,12 @@ function runTests(): void {
         "Повторное восстановление не должно создавать дубликаты историй.",
     );
 
+    const incrementalIntegrity = inspectLifeStoryIntegrity();
+    assert(
+        incrementalIntegrity.isValid && incrementalIntegrity.issues.length === 0,
+        `После инкрементального восстановления не должно быть проблем целостности: ${formatLifeStoryIntegrityReport(incrementalIntegrity)}`,
+    );
+
     const replacement = rebuildAutomaticLifeStories({
         mode: "replaceGenerated",
     });
@@ -140,6 +150,17 @@ function runTests(): void {
     assert(
         getAllLifeStories().length === 4,
         "После перестройки должны остаться две автоматические и две пользовательские истории.",
+    );
+
+    const replacementIntegrity = inspectLifeStoryIntegrity();
+    assert(
+        replacementIntegrity.isValid && replacementIntegrity.issues.length === 0,
+        `После полной перестройки не должно быть проблем целостности: ${formatLifeStoryIntegrityReport(replacementIntegrity)}`,
+    );
+    assert(
+        getLifeStoryById("manual-alice")?.eventIds.join(",") === "job-alice" &&
+            getLifeStoryById("script-alice-carol")?.eventIds.join(",") === "meet-ac",
+        "Диагностика после перестройки должна подтвердить сохранность ручной и сюжетной истории.",
     );
 
     resetLifeEventStore();
