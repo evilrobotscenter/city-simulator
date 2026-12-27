@@ -1,4 +1,5 @@
-import type { LifeEvent, LifeEventType } from "./lifeEvent";
+import type { LifeEvent } from "./lifeEvent";
+import type { LifeEventType } from "./lifeEventCatalog";
 import { getLifeEventById } from "./lifeEventStore";
 import {
     addLifeEventToStory,
