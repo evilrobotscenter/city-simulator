@@ -28,12 +28,12 @@ export interface LifeStoryRebuildOptions {
 function buildFromArchive(
     mode: LifeStoryRebuildMode,
 ): LifeStoryRebuildResult {
-    const events = getAllLifeEvents();
+    const events = getAllLifeEvents().filter((event) => event.status === "active");
 
     const result: LifeStoryRebuildResult = {
         mode,
         eventsProcessed: 0,
-        eventsSkipped: 0,
+        eventsSkipped: getAllLifeEvents().length - events.length,
         storiesCreated: 0,
         storiesUpdated: 0,
         storiesRemoved: 0,
