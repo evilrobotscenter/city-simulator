@@ -38,7 +38,7 @@ const initialValue = profile.features.fearOfAbandonment;
 
 const increaseRule = createPersonalityFeatureEventRule({
     id: "abandonment-experience",
-    eventType: "close_personal_loss",
+    eventType: "family_member_died",
     featureId: "fearOfAbandonment",
     valueDelta: 15,
     description: "Тяжёлая утрата может усилить страх одиночества.",
@@ -61,7 +61,7 @@ console.log("Изменение значения и неизменность и�
 
 const decreaseRule = createPersonalityFeatureEventRule({
     id: "supportive-relationship",
-    eventType: "stable_supportive_relationship",
+    eventType: "reconciliation",
     featureId: "fearOfAbandonment",
     valueDelta: -20,
     description: "Опыт надёжных отношений может ослабить страх одиночества.",
