@@ -427,6 +427,45 @@ export function replaceAutomaticLifeStories<T>(
     }
 }
 
+/**
+ * Выполняет синхронную операцию над хранилищем историй как транзакцию.
+ *
+ * При исключении полностью восстанавливает истории и перенаправления,
+ * включая порядок записей. Архив жизненных событий не затрагивается.
+ *
+ * Callback обязан быть синхронным: асинхронная работа не может быть
+ * защищена этим снимком состояния.
+ */
+export function withLifeStoryStoreTransaction<T>(operation: () => T): T {
+    if (typeof operation !== "function") {
+        throw new Error("Для транзакции хранилища историй нужна функция.");
+    }
+
+    const storiesSnapshot = new Map(
+        [...storiesById.entries()].map(([id, story]) => [
+            id,
+            copyLifeStory(story),
+        ]),
+    );
+    const redirectsSnapshot = new Map(lifeStoryIdRedirects);
+
+    try {
+        return operation();
+    } catch (error) {
+        storiesById.clear();
+        for (const [id, story] of storiesSnapshot) {
+            storiesById.set(id, copyLifeStory(story));
+        }
+
+        lifeStoryIdRedirects.clear();
+        for (const [oldId, targetId] of redirectsSnapshot) {
+            lifeStoryIdRedirects.set(oldId, targetId);
+        }
+
+        throw error;
+    }
+}
+
 /** Очищает хранилище; предназначено для тестов и сброса симуляции. */
 export function resetLifeStoryStore(): void {
     storiesById.clear();
