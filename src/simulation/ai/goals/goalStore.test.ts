@@ -9,7 +9,7 @@ import {
     resetGoalStore,
     updateCharacterGoal,
 } from "./goalStore";
-import { createGoal, updateGoalProgress } from "./goalLifecycle";
+import { changeGoalStatus, createGoal, updateGoalProgress } from "./goalLifecycle";
 
 function assert(
     condition: boolean,
@@ -196,15 +196,43 @@ assert(
 );
 console.log("Обновление цели: OK");
 
-const completedGoal = updateGoalProgress(updatedGoal, 100, 140);
+const prematureCompletion = updateGoalProgress(updatedGoal, 100, 140);
+
+assertThrows(
+    () => updateCharacterGoal("npc-1", "find-job", prematureCompletion),
+    "Хранилище не должно завершать цель с незавершёнными обязательными подцелями.",
+);
+assert(
+    getCharacterGoal("npc-1", "find-job")?.status === "active",
+    "Отклонённая попытка завершения не должна менять состояние цели.",
+);
+console.log("Запрет преждевременного завершения родительской цели: OK");
+
+const grandchild = getCharacterGoal("npc-1", "write-experience");
+assert(grandchild !== undefined, "Вложенная цель должна существовать.");
+updateCharacterGoal(
+    "npc-1",
+    "write-experience",
+    changeGoalStatus(grandchild, "completed", 140),
+);
+
+const child = getCharacterGoal("npc-1", "prepare-resume");
+assert(child !== undefined, "Обязательная подцель должна существовать.");
+updateCharacterGoal(
+    "npc-1",
+    "prepare-resume",
+    changeGoalStatus(child, "completed", 150),
+);
+
+const completedGoal = updateGoalProgress(updatedGoal, 100, 160);
 updateCharacterGoal("npc-1", "find-job", completedGoal);
 
 assert(
     getCharacterGoal("npc-1", "find-job")?.status === "completed" &&
     getCharacterGoals("npc-1").length === 4,
-    "Завершённая цель должна оставаться в истории.",
+    "Завершённая цель должна оставаться в истории после выполнения подцелей.",
 );
-console.log("Сохранение завершённой цели в истории: OK");
+console.log("Завершение дерева снизу вверх и сохранение истории: OK");
 
 assertThrows(
     () => updateCharacterGoal("npc-1", "find-job", {
