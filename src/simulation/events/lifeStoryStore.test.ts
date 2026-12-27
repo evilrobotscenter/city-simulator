@@ -218,9 +218,27 @@ function runTests(): void {
             getLifeStoryById("story-2")?.archive?.reason === "История заменена более полной записью.",
         "Архивная история должна оставаться доступной для чтения с причиной архивации.",
     );
+    assert(
+        getAllLifeStories().some((story) => story.id === "story-2" && story.status === "archived") &&
+            getLifeStoriesByParticipant("character-1").some((story) => story.id === "story-2") &&
+            getLifeStoriesByEvent("event-first-job").some((story) => story.id === "story-2"),
+        "Архивные истории должны оставаться доступными во всех операциях чтения.",
+    );
     assertThrows(
         () => addLifeEventToStory("story-2", "event-new"),
-        "Архивную историю нельзя изменять.",
+        "В архивную историю нельзя добавлять события.",
+    );
+    assertThrows(
+        () => removeLifeEventFromStory("story-2", "event-first-job"),
+        "Из архивной истории нельзя удалять события.",
+    );
+    assertThrows(
+        () => addLifeStoryParticipant("story-2", "character-3"),
+        "В архивную историю нельзя добавлять участников.",
+    );
+    assertThrows(
+        () => removeLifeStoryParticipant("story-2", "character-1"),
+        "Из архивной истории нельзя удалять участников.",
     );
     assert(
         removeLifeStory("story-1"),
