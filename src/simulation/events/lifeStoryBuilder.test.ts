@@ -112,6 +112,14 @@ function runTests(): void {
     resetLifeEventStore();
 
     addLifeEvent(makeEvent({
+        id: "merge-job-a",
+        type: "got_job",
+        participantIds: ["alice"],
+        occurredAtMinute: 50,
+    }));
+    buildLifeStoriesForEvent("merge-job-a");
+
+    addLifeEvent(makeEvent({
         id: "merge-met-ab",
         type: "met_person",
         participantIds: ["alice", "bob"],
@@ -145,7 +153,7 @@ function runTests(): void {
         "Связывающее событие должно обновить объединённую историю, а не создавать третью.",
     );
     assert(
-        getLifeStoryCount() === 1 &&
+        getLifeStoryCount() === 2 &&
             resolveLifeStoryId(secondaryId) === primaryId,
         "Две истории отношений должны объединиться с перенаправлением второго ID.",
     );
@@ -156,11 +164,16 @@ function runTests(): void {
         "Объединённая история должна сохранить участников и хронологию всех событий.",
     );
 
+    assert(
+        getLifeStoryById("auto:work:alice")?.eventIds.includes("merge-job-a") === true,
+        "Объединение историй отношений не должно затрагивать личную рабочую историю.",
+    );
+
     const linkedAgain = buildLifeStoriesForEvent("merge-event-bc");
     assert(
         linkedAgain.createdStoryIds.length === 0 &&
             linkedAgain.updatedStoryIds.length === 0 &&
-            getLifeStoryCount() === 1,
+            getLifeStoryCount() === 2,
         "Повторная обработка связывающего события не должна создавать дубликаты.",
     );
 
