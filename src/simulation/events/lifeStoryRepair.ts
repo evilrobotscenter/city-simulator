@@ -10,13 +10,67 @@ export type LifeStoryRepairStatus =
     | "blocked"
     | "rolled_back";
 
+export interface LifeStoryRepairReport {
+    eventsProcessed: number;
+    storiesCreated: number;
+    storiesUpdated: number;
+    storiesMerged: number;
+    completenessIssuesBefore: number;
+    completenessIssuesAfter: number;
+    completenessIssuesResolved: number;
+    qualityIssuesRemaining: number;
+    coverageBefore: number;
+    coverageAfter: number;
+}
+
 export interface LifeStoryRepairResult {
     status: LifeStoryRepairStatus;
     before: LifeStoryDiagnosticsReport;
     after: LifeStoryDiagnosticsReport;
     eventsProcessed: number;
     buildResults: ReadonlyArray<LifeStoryBuildResult>;
+    report: LifeStoryRepairReport;
     errorMessage?: string;
+}
+
+function createRepairReport(
+    before: LifeStoryDiagnosticsReport,
+    after: LifeStoryDiagnosticsReport,
+    eventsProcessed: number,
+    buildResults: ReadonlyArray<LifeStoryBuildResult>,
+): LifeStoryRepairReport {
+    const createdIds = new Set(
+        buildResults.flatMap((result) => result.createdStoryIds),
+    );
+    const mergedIds = new Set(
+        buildResults.flatMap((result) => result.mergedStoryIds),
+    );
+    const updatedIds = new Set(
+        buildResults.flatMap((result) => result.updatedStoryIds),
+    );
+
+    return {
+        eventsProcessed,
+        storiesCreated: createdIds.size,
+        storiesUpdated: [...updatedIds].filter((id) => !mergedIds.has(id)).length,
+        storiesMerged: mergedIds.size,
+        completenessIssuesBefore: before.completeness.issues.length,
+        completenessIssuesAfter: after.completeness.issues.length,
+        completenessIssuesResolved: Math.max(
+            0,
+            before.completeness.issues.length - after.completeness.issues.length,
+        ),
+        qualityIssuesRemaining: after.quality.issues.length,
+        coverageBefore: before.completeness.coveragePercent,
+        coverageAfter: after.completeness.coveragePercent,
+    };
+}
+
+function createEmptyRepairReport(
+    before: LifeStoryDiagnosticsReport,
+    after: LifeStoryDiagnosticsReport,
+): LifeStoryRepairReport {
+    return createRepairReport(before, after, 0, []);
 }
 
 /**
@@ -38,6 +92,7 @@ export function repairLifeStories(): LifeStoryRepairResult {
             after: before,
             eventsProcessed: 0,
             buildResults: [],
+            report: createEmptyRepairReport(before, before),
             errorMessage:
                 "Ремонт заблокирован: сначала необходимо устранить ошибки целостности жизненных историй.",
         };
@@ -50,6 +105,7 @@ export function repairLifeStories(): LifeStoryRepairResult {
             after: before,
             eventsProcessed: 0,
             buildResults: [],
+            report: createEmptyRepairReport(before, before),
         };
     }
 
@@ -99,17 +155,54 @@ export function repairLifeStories(): LifeStoryRepairResult {
             after: transactionResult.after,
             eventsProcessed: affectedEvents.length,
             buildResults: transactionResult.buildResults,
+            report: createRepairReport(
+                before,
+                transactionResult.after,
+                affectedEvents.length,
+                transactionResult.buildResults,
+            ),
         };
     } catch (error) {
+        const after = inspectLifeStoryDiagnostics();
+
         return {
             status: "rolled_back",
             before,
-            after: inspectLifeStoryDiagnostics(),
+            after,
             eventsProcessed: 0,
             buildResults: [],
+            report: createEmptyRepairReport(before, after),
             errorMessage: error instanceof Error
                 ? error.message
                 : "Неизвестная ошибка при ремонте жизненных историй.",
         };
     }
+}
+
+/** Формирует читаемую сводку по уже выполненному ремонту. */
+export function formatLifeStoryRepairReport(
+    result: LifeStoryRepairResult,
+): string {
+    const report = result.report;
+    const lines = [
+        "=== ОТЧЁТ О РЕМОНТЕ ЖИЗНЕННЫХ ИСТОРИЙ ===",
+        "",
+        `Статус: ${result.status}`,
+        `Обработано событий: ${report.eventsProcessed}`,
+        `Создано историй: ${report.storiesCreated}`,
+        `Дополнено историй: ${report.storiesUpdated}`,
+        `Объединено историй: ${report.storiesMerged}`,
+        "",
+        `Замечаний полноты до ремонта: ${report.completenessIssuesBefore}`,
+        `Устранено замечаний полноты: ${report.completenessIssuesResolved}`,
+        `Осталось замечаний полноты: ${report.completenessIssuesAfter}`,
+        `Полнота покрытия: ${report.coverageBefore.toFixed(2)}% → ${report.coverageAfter.toFixed(2)}%`,
+        `Оставшихся замечаний качества: ${report.qualityIssuesRemaining}`,
+    ];
+
+    if (result.errorMessage) {
+        lines.push("", `Причина: ${result.errorMessage}`);
+    }
+
+    return lines.join("\n");
 }
