@@ -1,8 +1,13 @@
-
 import {
     registerLocation,
+    getAllLocations,
     clearLocations,
 } from "./locations";
+
+import {
+    registerRoomCondition,
+    clearRoomConditions,
+} from "./roomConditions";
 
 import {
     initializeLocationActions,
@@ -88,6 +93,13 @@ export function initializeWorld(): void {
         accessible: true,
     });
 
+    // Каждое помещение получает отдельное динамическое состояние чистоты.
+    for (const location of getAllLocations()) {
+        if (location.type === "room") {
+            registerRoomCondition(location.id);
+        }
+    }
+
     // Действия начальных локаций
     initializeLocationActions();
 
@@ -100,6 +112,7 @@ export function initializeWorld(): void {
 export function resetWorld(): void {
     clearLocationActions();
     clearLocationConnections();
+    clearRoomConditions();
     clearLocations();
 
     worldInitialized = false;
