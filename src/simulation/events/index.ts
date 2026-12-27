@@ -13,4 +13,4 @@ export * from "./lifeStoryDiagnostics";
 export * from "./lifeStoryRepairPreview";
 export * from "./lifeStoryRepair";
 export * from "./lifeStoryCategoryRepairPreview";
-export * from "./lifeStoryCategoryRepair";
+export * from "./lifeStoryCategoryRepair";export * from "./lifeStoryMergeRepairPreview";
