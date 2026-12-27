@@ -9,3 +9,5 @@ export * from "./motivationEventRuleHistory";
 export * from "./motivationEventRuleHistoryStore";
 export * from "./motivationConflictRules";
 export * from "./motivationConflictEvaluation";
+export * from "./motivationConflictContext";
+export * from "./motivationConflictContextEvaluation";
