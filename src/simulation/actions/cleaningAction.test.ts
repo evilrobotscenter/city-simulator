@@ -15,6 +15,15 @@ import {
     initializeGameTime,
 } from "../time/store";
 
+import {
+    moveCharacter,
+} from "../world/movement";
+
+import {
+    changeRoomCleanliness,
+    getRoomCondition,
+} from "../world/roomConditions";
+
 
 function assert(
     condition: boolean,
@@ -41,10 +50,25 @@ function testSuccessfulCleaning(): void {
 
     resetTestState();
 
+    const movement = moveCharacter(
+        "player",
+        "harbor_waiting_hall",
+    );
+
+    assert(
+        movement.success,
+        "Персонаж должен войти в помещение перед уборкой.",
+    );
+
+    changeRoomCleanliness("harbor_waiting_hall", -30);
+
     const initialCharacter = getPlayerCharacter();
 
     const initialTime =
         getGameTimeState().clock.totalMinutes;
+
+    const initialCleanliness =
+        getRoomCondition("harbor_waiting_hall")?.cleanliness;
 
     const baseDuration = 60;
 
@@ -88,6 +112,13 @@ function testSuccessfulCleaning(): void {
     );
 
     assert(
+        initialCleanliness !== undefined &&
+        getRoomCondition("harbor_waiting_hall")?.cleanliness ===
+            Math.min(100, initialCleanliness + 15),
+        "Уборка должна повысить чистоту помещения на 15 пунктов.",
+    );
+
+    assert(
         character.currentActivity === "standing",
         "После уборки персонаж должен вернуться к стоянию.",
     );
@@ -101,7 +132,84 @@ function testSuccessfulCleaning(): void {
     console.log("Продвижение времени: OK");
     console.log("Расход энергии: OK");
     console.log("Накопление физиологической усталости: OK");
+    console.log("Повышение чистоты помещения: OK");
     console.log("Возврат к стоянию: OK");
+}
+
+
+function testCleaningOutsideRoomIsRejected(): void {
+    console.log("\n--- Отказ от уборки вне помещения ---");
+
+    resetTestState();
+
+    const initialCharacter = getPlayerCharacter();
+    const initialTime =
+        getGameTimeState().clock.totalMinutes;
+
+    clean(60);
+
+    const character = getPlayerCharacter();
+
+    assert(
+        getGameTimeState().clock.totalMinutes === initialTime,
+        "Вне помещения время не должно продвигаться.",
+    );
+
+    assert(
+        character.needs.needs.energy === initialCharacter.needs.needs.energy,
+        "Вне помещения энергия не должна расходоваться.",
+    );
+
+    assert(
+        character.physicalFatigue === initialCharacter.physicalFatigue,
+        "Вне помещения физиологическая усталость не должна накапливаться.",
+    );
+
+    console.log("Запрет уборки вне помещения: OK");
+    console.log("Отсутствие расхода ресурсов: OK");
+}
+
+
+function testCleaningAlreadyCleanRoomIsRejected(): void {
+    console.log("\n--- Отказ от уборки чистого помещения ---");
+
+    resetTestState();
+
+    const movement = moveCharacter(
+        "player",
+        "harbor_waiting_hall",
+    );
+
+    assert(
+        movement.success,
+        "Персонаж должен войти в помещение перед проверкой.",
+    );
+
+    const initialCharacter = getPlayerCharacter();
+    const initialTime =
+        getGameTimeState().clock.totalMinutes;
+
+    clean(60);
+
+    const character = getPlayerCharacter();
+
+    assert(
+        getGameTimeState().clock.totalMinutes === initialTime,
+        "Для чистого помещения время не должно продвигаться.",
+    );
+
+    assert(
+        character.needs.needs.energy === initialCharacter.needs.needs.energy,
+        "Для чистого помещения энергия не должна расходоваться.",
+    );
+
+    assert(
+        character.physicalFatigue === initialCharacter.physicalFatigue,
+        "Для чистого помещения усталость не должна накапливаться.",
+    );
+
+    console.log("Отказ от уборки чистого помещения: OK");
+    console.log("Отсутствие расхода ресурсов: OK");
 }
 
 
@@ -179,6 +287,8 @@ function runCleaningActionTests(): void {
     console.log("=== ИНТЕГРАЦИОННЫЕ ТЕСТЫ УБОРКИ ===");
 
     testSuccessfulCleaning();
+    testCleaningOutsideRoomIsRejected();
+    testCleaningAlreadyCleanRoomIsRejected();
     testCleaningWithPhysicalFatigue();
     testCleaningIntensity();
 
