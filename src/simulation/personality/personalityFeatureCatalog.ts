@@ -178,6 +178,10 @@ export const PERSONALITY_FEATURE_CATALOG: Readonly<
 export function getPersonalityFeatureDefinition(
     featureId: PersonalityFeatureId,
 ): PersonalityFeatureDefinition {
+    if (!Object.prototype.hasOwnProperty.call(PERSONALITY_FEATURE_CATALOG, featureId)) {
+        throw new Error(`Неизвестная психологическая особенность: ${String(featureId)}`);
+    }
+
     return PERSONALITY_FEATURE_CATALOG[featureId];
 }
 
