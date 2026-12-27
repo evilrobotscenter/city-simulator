@@ -7,6 +7,12 @@ import type {
 } from "./characterState";
 
 import {
+    registerCharacterGoals,
+    removeCharacterGoals,
+    resetGoalStore,
+} from "../ai/goals/goalStore";
+
+import {
     initializeWorld,
     registerCharacterLocation,
     clearCharacterLocations,
@@ -29,6 +35,8 @@ function createPlayerCharacter(): CharacterState {
         20,
     );
 
+    registerCharacterGoals(player.id);
+
     registerCharacterLocation(
         player.id,
         "harbor",
@@ -47,6 +55,7 @@ export function registerCharacter(
         );
     }
 
+    registerCharacterGoals(character.id);
     characters.set(character.id, character);
 }
 
@@ -94,6 +103,7 @@ export function removeCharacter(
 
     characters.delete(characterId);
     unregisterCharacterLocation(characterId);
+    removeCharacterGoals(characterId);
 }
 
 // Игрок остаётся доступен через прежние функции,
@@ -123,5 +133,6 @@ export function updatePlayerCharacter(
 export function resetPlayerCharacter(): void {
     clearCharacterLocations();
     characters.clear();
+    resetGoalStore();
     characters.set("player", createPlayerCharacter());
 }
