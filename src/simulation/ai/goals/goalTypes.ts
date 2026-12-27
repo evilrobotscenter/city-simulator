@@ -49,3 +49,14 @@ export interface CreateGoalInput {
     createdAtMinute: number;
     deadlineMinute?: number;
 }
+
+
+/**
+ * Узел дерева целей персонажа.
+ *
+ * Содержит копию цели и вложенные подцели в порядке их регистрации.
+ */
+export interface GoalTreeNode {
+    goal: Readonly<GoalState>;
+    subgoals: ReadonlyArray<GoalTreeNode>;
+}
