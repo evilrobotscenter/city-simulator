@@ -107,8 +107,9 @@ function getEarliestMinute(events: ReadonlyArray<Readonly<LifeEvent>>): number {
  * Объединяет две истории отношений при появлении прямого связывающего события.
  *
  * Основной становится история с самым ранним событием. При равном времени
- * сохраняется первая история из аргументов. Повторный вызов с уже
- * перенаправленными ID безопасен и не изменяет хранилище.
+ * сохраняется первая история из аргументов. Объединять истории разного
+ * происхождения нельзя: это защищает ручной и сюжетный контент от смешивания
+ * с автоматически собранными историями.
  */
 export function mergeLifeStoriesForLinkingEvent(
     eventId: string,
@@ -133,6 +134,10 @@ export function mergeLifeStoriesForLinkingEvent(
             alreadyMerged: true,
             story: firstStory,
         };
+    }
+
+    if (firstStory.origin !== secondStory.origin) {
+        throw new Error("Нельзя объединять жизненные истории разного происхождения.");
     }
 
     const firstEvents = getRelationshipEvents(firstStory);
@@ -177,6 +182,7 @@ export function mergeLifeStoriesForLinkingEvent(
         description: primaryStory.description,
         participantIds,
         eventIds: sortedEventIds,
+        origin: primaryStory.origin,
     };
 
     applyLifeStoryMerge(
@@ -201,10 +207,10 @@ export interface LifeStoryEventIntegrationResult {
 }
 
 /**
- * Проверяет существующие истории участников нового события и объединяет
- * подходящие истории отношений, если событие напрямую связывает их.
+ * Проверяет автоматически созданные истории участников нового события
+ * и объединяет подходящие истории отношений, если событие напрямую связывает их.
  *
- * Истории других категорий игнорируются. Если событие уже находится
+ * Ручные и сюжетные истории игнорируются. Если событие уже находится
  * в одной из подходящих историй, возвращается эта история: это защищает
  * builder от создания дубликата при повторной обработке.
  */
@@ -220,6 +226,7 @@ export function integrateRelationshipEventWithExistingStories(
     const relationshipStories = candidateIds
         .map((id) => getLifeStoryById(id))
         .filter((story): story is NonNullable<typeof story> => story !== undefined)
+        .filter((story) => story.origin === "automatic")
         .filter((story) => {
             const events = story.eventIds.map((id) => {
                 const event = getLifeEventById(id);
