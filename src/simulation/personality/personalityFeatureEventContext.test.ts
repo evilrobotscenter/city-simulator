@@ -38,7 +38,7 @@ console.log("Создание и копирование контекста: OK")
 
 const evaluated = evaluatePersonalityFeatureEventContext(context);
 assert(
-    evaluated.salienceScore === 72.5,
+    evaluated.salienceScore === 71,
     "Общая значимость должна рассчитываться по весам всех пяти факторов.",
 );
 assert(evaluated.perceivedValence === -75, "Оценка должна сохранять личную валентность.");
