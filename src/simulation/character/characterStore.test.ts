@@ -1,0 +1,138 @@
+import {
+    createCharacter,
+} from "./characterState";
+
+import {
+    getAllCharacters,
+    getCharacter,
+    getPlayerCharacter,
+    registerCharacter,
+    removeCharacter,
+    resetPlayerCharacter,
+    updateCharacter,
+} from "./store";
+
+function assert(
+    condition: boolean,
+    message: string,
+): void {
+    if (!condition) {
+        throw new Error(`ТЕСТ НЕ ПРОЙДЕН: ${message}`);
+    }
+}
+
+function expectError(
+    action: () => void,
+    message: string,
+): void {
+    let thrown = false;
+
+    try {
+        action();
+    } catch {
+        thrown = true;
+    }
+
+    assert(thrown, message);
+}
+
+console.log("=== ТЕСТЫ ОБЩЕГО ХРАНИЛИЩА ПЕРСОНАЖЕЙ ===");
+
+resetPlayerCharacter();
+
+const player = getPlayerCharacter();
+const npc = createCharacter(
+    "npc_test_1",
+    "Тестовый NPC",
+    25,
+);
+
+registerCharacter(npc);
+
+assert(
+    getCharacter("npc_test_1")?.name === "Тестовый NPC",
+    "Зарегистрированный NPC должен находиться по ID.",
+);
+
+assert(
+    getAllCharacters().length === 2,
+    "Общий реестр должен содержать игрока и NPC.",
+);
+
+assert(
+    getCharacter("player")?.id === player.id,
+    "Регистрация NPC не должна заменять состояние игрока.",
+);
+
+console.log("Регистрация NPC рядом с игроком: OK");
+
+expectError(
+    () => registerCharacter(npc),
+    "Нельзя повторно регистрировать один и тот же ID.",
+);
+
+console.log("Защита от повторной регистрации: OK");
+
+const updatedNpc = {
+    ...npc,
+    name: "Обновлённый NPC",
+};
+
+updateCharacter("npc_test_1", updatedNpc);
+
+assert(
+    getCharacter("npc_test_1")?.name === "Обновлённый NPC",
+    "Состояние NPC должно обновляться по его ID.",
+);
+
+assert(
+    getPlayerCharacter().name === player.name,
+    "Обновление NPC не должно менять игрока.",
+);
+
+console.log("Независимое обновление состояния: OK");
+
+expectError(
+    () => updateCharacter("missing_npc", npc),
+    "Нельзя обновлять незарегистрированного персонажа.",
+);
+
+expectError(
+    () => updateCharacter("npc_test_1", {
+        ...npc,
+        id: "another_id",
+    }),
+    "Нельзя подменять ID персонажа при обновлении.",
+);
+
+console.log("Проверка некорректного обновления: OK");
+
+removeCharacter("npc_test_1");
+
+assert(
+    getCharacter("npc_test_1") === undefined,
+    "Удалённый NPC не должен оставаться в реестре.",
+);
+
+assert(
+    getCharacter("player") !== undefined,
+    "Удаление NPC не должно затрагивать игрока.",
+);
+
+expectError(
+    () => removeCharacter("player"),
+    "Игрока нельзя удалить отдельно от полного сброса.",
+);
+
+console.log("Удаление NPC без влияния на игрока: OK");
+
+resetPlayerCharacter();
+
+assert(
+    getAllCharacters().length === 1 &&
+    getCharacter("player") !== undefined,
+    "Полный сброс должен оставить только нового игрока.",
+);
+
+console.log("Полный сброс реестра: OK");
+console.log("=== ВСЕ ТЕСТЫ ПРОЙДЕНЫ ===");
