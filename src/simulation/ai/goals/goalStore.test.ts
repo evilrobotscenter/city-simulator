@@ -2,6 +2,8 @@ import {
     addCharacterGoal,
     getCharacterGoal,
     getCharacterGoals,
+    getCharacterGoalTree,
+    getCharacterRootGoals,
     getCharacterSubgoals,
     removeCharacterGoals,
     resetGoalStore,
@@ -83,6 +85,30 @@ assert(
     "Цели должны поддерживать несколько уровней вложенности.",
 );
 console.log("Иерархия целей и получение подцелей: OK");
+
+const rootGoals = getCharacterRootGoals("npc-1");
+assert(
+    rootGoals.length === 2 &&
+    rootGoals.every((goal) => goal.parentGoalId === undefined),
+    "Корневой список должен содержать только цели без родителя.",
+);
+console.log("Получение корневых целей: OK");
+
+const goalTree = getCharacterGoalTree("npc-1");
+assert(
+    goalTree.length === 2 &&
+    goalTree[0]?.goal.id === "find-job" &&
+    goalTree[0]?.subgoals[0]?.goal.id === "prepare-resume" &&
+    goalTree[0]?.subgoals[0]?.subgoals[0]?.goal.id === "write-experience",
+    "Дерево должно содержать всю вложенность целей.",
+);
+console.log("Построение полного дерева целей: OK");
+
+assert(
+    goalTree[0]?.subgoals[0]?.subgoals[0]?.subgoals.length === 0,
+    "Последний уровень дерева не должен иметь фиктивных подцелей.",
+);
+console.log("Корректность конечных узлов дерева: OK");
 
 assertThrows(
     () => addCharacterGoal("npc-2", createGoal({
