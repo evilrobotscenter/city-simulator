@@ -47,6 +47,59 @@ export function addCharacterPersonalityFeatureHistoryRecord(
     characterHistory.set(validated.id, validated);
 }
 
+/**
+ * Пакетно добавляет записи истории.
+ *
+ * Все записи и конфликты ID проверяются до изменения хранилища,
+ * поэтому обычные ошибки валидации не оставляют частично записанный пакет.
+ */
+export function addCharacterPersonalityFeatureHistoryRecords(
+    records: readonly PersonalityFeatureChangeRecord[],
+): void {
+    if (!Array.isArray(records)) {
+        throw new Error("Пакет записей истории должен быть массивом.");
+    }
+
+    const validatedRecords = records.map((record) => {
+        if (!record || typeof record !== "object") {
+            throw new Error("Передана некорректная запись истории психологических особенностей.");
+        }
+        validateCharacterId(record.characterId);
+        if (
+            typeof record.featureId !== "string" ||
+            !Object.prototype.hasOwnProperty.call(PERSONALITY_FEATURE_CATALOG, record.featureId)
+        ) {
+            throw new Error(`Неизвестная психологическая особенность в истории: "${record.featureId}".`);
+        }
+        return createPersonalityFeatureChangeRecord(record);
+    });
+
+    const idsByCharacter = new Map<string, Set<string>>();
+    for (const record of validatedRecords) {
+        let ids = idsByCharacter.get(record.characterId);
+        if (!ids) {
+            ids = new Set<string>();
+            idsByCharacter.set(record.characterId, ids);
+        }
+        if (
+            ids.has(record.id) ||
+            historyByCharacter.get(record.characterId)?.has(record.id)
+        ) {
+            throw new Error(`Запись истории с ID "${record.id}" уже существует у персонажа "${record.characterId}".`);
+        }
+        ids.add(record.id);
+    }
+
+    for (const record of validatedRecords) {
+        let characterHistory = historyByCharacter.get(record.characterId);
+        if (!characterHistory) {
+            characterHistory = new Map<string, PersonalityFeatureChangeRecord>();
+            historyByCharacter.set(record.characterId, characterHistory);
+        }
+        characterHistory.set(record.id, record);
+    }
+}
+
 /** Возвращает полную историю персонажа по возрастанию игрового времени. */
 export function getCharacterPersonalityFeatureHistory(
     characterId: string,
