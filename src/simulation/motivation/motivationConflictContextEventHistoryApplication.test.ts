@@ -10,6 +10,8 @@ import {
 } from "./motivationConflictContextStore";
 import {
     getCharacterMotivationConflictContextEventHistory,
+    getCharacterMotivationConflictContextEventHistoryByEventId,
+    getCharacterMotivationConflictContextEventHistoryByFactorId,
     resetMotivationConflictContextEventHistoryStore,
 } from "./motivationConflictContextEventHistoryStore";
 
@@ -78,10 +80,11 @@ const added = applyMotivationConflictContextEventWithHistory(
 );
 assert(
     added.records.length === 1 &&
+    added.records[0].eventId === "event-001" &&
     added.records[0].effect === "add" &&
     added.records[0].previousFactor === null &&
     added.records[0].currentFactor?.impact === 30,
-    "Добавление должно создать запись с новым снимком.",
+    "Добавление должно создать запись с ID события и новым снимком.",
 );
 console.log("История добавления: OK");
 
@@ -129,6 +132,17 @@ assert(
     "Каждое изменение должно иметь отдельную запись с ID события и правила.",
 );
 console.log("Отдельные записи и идентификаторы событий: OK");
+
+assert(
+    getCharacterMotivationConflictContextEventHistoryByEventId("npc-history-1", "event-002").length === 1 &&
+    getCharacterMotivationConflictContextEventHistoryByEventId("npc-history-1", "event-002")[0].effect === "update",
+    "Поиск по ID события должен возвращать запись именно этого события.",
+);
+assert(
+    getCharacterMotivationConflictContextEventHistoryByFactorId("npc-history-1", "overtime").length === 3,
+    "Поиск по фактору должен возвращать все его изменения.",
+);
+console.log("Поиск по событию и фактору: OK");
 
 const partialRules = createMotivationConflictContextEventRuleSet([
     {
