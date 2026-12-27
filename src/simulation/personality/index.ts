@@ -16,3 +16,5 @@ export * from "./personalityFeatureChanges";
 export * from "./personalityFeatureHistoryStore";
 export * from "./personalityFeatureEventProcessing";
 export * from "./personalityFeatureEventRuleContextApplication";
+export * from "./personalityEventResponseCatalog";
+export * from "./individualPersonalityEventResponseProfile";
