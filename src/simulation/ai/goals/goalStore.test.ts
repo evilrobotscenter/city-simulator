@@ -2,6 +2,7 @@ import {
     addCharacterGoal,
     getCharacterGoal,
     getCharacterGoals,
+    getCharacterSubgoals,
     removeCharacterGoals,
     resetGoalStore,
     updateCharacterGoal,
@@ -55,8 +56,71 @@ const secondGoal = createGoal({
 addCharacterGoal("npc-1", firstGoal);
 addCharacterGoal("npc-1", secondGoal);
 
+const childGoal = createGoal({
+    id: "prepare-resume",
+    description: "Подготовить резюме",
+    parentGoalId: "find-job",
+    horizon: "short_term",
+    priority: 90,
+    createdAtMinute: 110,
+});
+
+const grandchildGoal = createGoal({
+    id: "write-experience",
+    description: "Описать опыт работы",
+    parentGoalId: "prepare-resume",
+    horizon: "short_term",
+    priority: 70,
+    createdAtMinute: 115,
+});
+
+addCharacterGoal("npc-1", childGoal);
+addCharacterGoal("npc-1", grandchildGoal);
+
 assert(
-    getCharacterGoals("npc-1").length === 2,
+    getCharacterSubgoals("npc-1", "find-job").length === 1 &&
+    getCharacterSubgoals("npc-1", "prepare-resume")[0]?.id === "write-experience",
+    "Цели должны поддерживать несколько уровней вложенности.",
+);
+console.log("Иерархия целей и получение подцелей: OK");
+
+assertThrows(
+    () => addCharacterGoal("npc-2", createGoal({
+        id: "foreign-child",
+        description: "Чужая подцель",
+        parentGoalId: "find-job",
+        horizon: "short_term",
+        priority: 10,
+        createdAtMinute: 120,
+    })),
+    "Подцель не может ссылаться на цель другого персонажа.",
+);
+console.log("Изоляция иерархии между персонажами: OK");
+
+assertThrows(
+    () => updateCharacterGoal("npc-1", "find-job", {
+        ...firstGoal,
+        parentGoalId: "write-experience",
+    }),
+    "Изменение родителя не должно создавать цикл.",
+);
+console.log("Защита от циклических связей: OK");
+
+assertThrows(
+    () => addCharacterGoal("npc-1", createGoal({
+        id: "orphan-goal",
+        description: "Цель без родителя",
+        parentGoalId: "missing-parent",
+        horizon: "short_term",
+        priority: 10,
+        createdAtMinute: 120,
+    })),
+    "Нельзя добавлять цель с несуществующим родителем.",
+);
+console.log("Проверка существования родительской цели: OK");
+
+assert(
+    getCharacterGoals("npc-1").length === 4,
     "У одного персонажа может быть несколько целей.",
 );
 console.log("Несколько целей одного персонажа: OK");
@@ -71,7 +135,7 @@ addCharacterGoal("npc-2", firstGoal);
 
 assert(
     getCharacterGoals("npc-2").length === 1 &&
-    getCharacterGoals("npc-1").length === 2,
+    getCharacterGoals("npc-1").length === 4,
     "Цели разных персонажей должны храниться отдельно.",
 );
 console.log("Изоляция целей разных персонажей: OK");
