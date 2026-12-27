@@ -88,6 +88,26 @@ assert(
 );
 console.log("История добавления: OK");
 
+assertThrows(
+    () => applyMotivationConflictContextEventWithHistory(
+        "npc-history-1",
+        "overtime_intensified",
+        rules,
+        {
+            eventId: "event-001",
+            eventDescription: "Повторная обработка того же события.",
+            occurredAtMinute: 150,
+        },
+    ),
+    "Повторное применение того же ID события должно отклоняться.",
+);
+assert(
+    getCharacterMotivationConflictContextFactors("npc-history-1")[0]?.impact === 30 &&
+    getCharacterMotivationConflictContextEventHistory("npc-history-1").length === 1,
+    "Повторное событие не должно менять факторы или добавлять записи.",
+);
+console.log("Защита от повторного применения события: OK");
+
 const updated = applyMotivationConflictContextEventWithHistory(
     "npc-history-1",
     "overtime_intensified",
