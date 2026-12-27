@@ -1,0 +1,195 @@
+import type { LifeEvent } from "./lifeEvent";
+import type { LifeEventType } from "./lifeEventCatalog";
+import type { LifeStory } from "./lifeStory";
+import { getLifeEventById } from "./lifeEventStore";
+import {
+    applyLifeStoryMerge,
+    getLifeStoryById,
+    resolveLifeStoryId,
+} from "./lifeStoryStore";
+
+/**
+ * Типы событий, которые формируют общие истории отношений.
+ * marriage и divorce включены намеренно: builder относит их к общей
+ * истории отношений, хотя в каталоге событий они находятся в категории family.
+ */
+const RELATIONSHIP_EVENT_TYPES: ReadonlySet<LifeEventType> = new Set([
+    "met_person",
+    "became_friends",
+    "friendship_ended",
+    "started_romantic_relationship",
+    "romantic_relationship_ended",
+    "marriage",
+    "divorce",
+    "serious_conflict",
+    "reconciliation",
+]);
+
+export interface LifeStoryMergeResult {
+    eventId: string;
+    primaryStoryId: string;
+    redirectedStoryId: string | null;
+    alreadyMerged: boolean;
+    story: Readonly<LifeStory>;
+}
+
+function getRequiredEvent(eventId: string): Readonly<LifeEvent> {
+    if (typeof eventId !== "string" || !eventId.trim()) {
+        throw new Error("ID связывающего события должен быть непустой строкой.");
+    }
+
+    const event = getLifeEventById(eventId.trim());
+
+    if (!event) {
+        throw new Error(`Жизненное событие с ID "${eventId.trim()}" не найдено.`);
+    }
+
+    if (!RELATIONSHIP_EVENT_TYPES.has(event.type)) {
+        throw new Error("Объединять истории можно только связывающим событием отношений.");
+    }
+
+    return event;
+}
+
+function getRelationshipEvents(story: Readonly<LifeStory>): ReadonlyArray<Readonly<LifeEvent>> {
+    return story.eventIds.map((eventId) => {
+        const event = getLifeEventById(eventId);
+
+        if (!event) {
+            throw new Error(
+                `Событие "${eventId}" из истории "${story.id}" не найдено.`,
+            );
+        }
+
+        if (!RELATIONSHIP_EVENT_TYPES.has(event.type)) {
+            throw new Error(
+                `История "${story.id}" содержит событие, не относящееся к отношениям.`,
+            );
+        }
+
+        return event;
+    });
+}
+
+function hasDirectLink(
+    event: Readonly<LifeEvent>,
+    first: Readonly<LifeStory>,
+    second: Readonly<LifeStory>,
+): boolean {
+    const firstParticipants = new Set(first.participantIds);
+    const secondParticipants = new Set(second.participantIds);
+    const firstOnly = first.participantIds.filter((id) => !secondParticipants.has(id));
+    const secondOnly = second.participantIds.filter((id) => !firstParticipants.has(id));
+    const eventParticipants = new Set(event.participantIds);
+
+    // Если у историй есть разные ветви участников, связывающее событие
+    // должно напрямую затронуть хотя бы одного участника каждой ветви.
+    if (firstOnly.length > 0 && secondOnly.length > 0) {
+        return firstOnly.some((id) => eventParticipants.has(id)) &&
+            secondOnly.some((id) => eventParticipants.has(id));
+    }
+
+    // Для историй с одинаковым или полностью вложенным составом участников
+    // достаточно события между двумя разными участниками обеих историй.
+    return first.participantIds.some((firstId) =>
+        eventParticipants.has(firstId) &&
+        second.participantIds.some((secondId) =>
+            secondId !== firstId && eventParticipants.has(secondId),
+        ),
+    );
+}
+
+function getEarliestMinute(events: ReadonlyArray<Readonly<LifeEvent>>): number {
+    return Math.min(...events.map((event) => event.occurredAtMinute));
+}
+
+/**
+ * Объединяет две истории отношений при появлении прямого связывающего события.
+ *
+ * Основной становится история с самым ранним событием. При равном времени
+ * сохраняется первая история из аргументов. Повторный вызов с уже
+ * перенаправленными ID безопасен и не изменяет хранилище.
+ */
+export function mergeLifeStoriesForLinkingEvent(
+    eventId: string,
+    firstStoryId: string,
+    secondStoryId: string,
+): LifeStoryMergeResult {
+    const linkingEvent = getRequiredEvent(eventId);
+    const firstId = resolveLifeStoryId(firstStoryId);
+    const secondId = resolveLifeStoryId(secondStoryId);
+    const firstStory = getLifeStoryById(firstId);
+    const secondStory = getLifeStoryById(secondId);
+
+    if (!firstStory || !secondStory) {
+        throw new Error("Обе жизненные истории должны существовать.");
+    }
+
+    if (firstId === secondId) {
+        return {
+            eventId: linkingEvent.id,
+            primaryStoryId: firstId,
+            redirectedStoryId: null,
+            alreadyMerged: true,
+            story: firstStory,
+        };
+    }
+
+    const firstEvents = getRelationshipEvents(firstStory);
+    const secondEvents = getRelationshipEvents(secondStory);
+
+    if (!hasDirectLink(linkingEvent, firstStory, secondStory)) {
+        throw new Error(
+            "Событие не связывает участников обеих историй напрямую.",
+        );
+    }
+
+    const primaryIsFirst =
+        getEarliestMinute(firstEvents) <= getEarliestMinute(secondEvents);
+    const primaryStory = primaryIsFirst ? firstStory : secondStory;
+    const secondaryStory = primaryIsFirst ? secondStory : firstStory;
+
+    const eventIds = [...new Set([
+        ...primaryStory.eventIds,
+        ...secondaryStory.eventIds,
+        linkingEvent.id,
+    ])];
+
+    const eventsById = new Map<string, Readonly<LifeEvent>>();
+    for (const event of [...firstEvents, ...secondEvents, linkingEvent]) {
+        eventsById.set(event.id, event);
+    }
+
+    const sortedEventIds = eventIds.sort((leftId, rightId) =>
+        eventsById.get(leftId)!.occurredAtMinute -
+        eventsById.get(rightId)!.occurredAtMinute,
+    );
+
+    const participantIds = [...new Set([
+        ...primaryStory.participantIds,
+        ...secondaryStory.participantIds,
+        ...linkingEvent.participantIds,
+    ])];
+
+    const mergedStory: LifeStory = {
+        id: primaryStory.id,
+        title: primaryStory.title,
+        description: primaryStory.description,
+        participantIds,
+        eventIds: sortedEventIds,
+    };
+
+    applyLifeStoryMerge(
+        primaryStory.id,
+        secondaryStory.id,
+        mergedStory,
+    );
+
+    return {
+        eventId: linkingEvent.id,
+        primaryStoryId: primaryStory.id,
+        redirectedStoryId: secondaryStory.id,
+        alreadyMerged: false,
+        story: getLifeStoryById(primaryStory.id)!,
+    };
+}
