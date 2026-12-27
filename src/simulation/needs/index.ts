@@ -7,3 +7,4 @@ export * from "./needDrive";
 export * from "./needSatisfactionState";
 export * from "./needDriveEvaluation";
 export * from "./needContext";
+export * from "./needPriority";
