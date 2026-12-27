@@ -6,3 +6,4 @@ export * from "./lifeStoryStore";
 export * from "./lifeStoryBuilder";
 export * from "./lifeStoryMerge";
 export * from "./lifeStoryRebuilder";
+export * from "./lifeStoryIntegrity";
