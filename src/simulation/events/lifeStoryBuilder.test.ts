@@ -1,5 +1,6 @@
 import {
     addLifeEvent,
+    retractLifeEvent,
     resetLifeEventStore,
 } from "./lifeEventStore";
 import {
