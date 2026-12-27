@@ -1,0 +1,146 @@
+import {
+    addCharacterGoal,
+    getCharacterGoal,
+    getCharacterGoals,
+    removeCharacterGoals,
+    resetGoalStore,
+    updateCharacterGoal,
+} from "./goalStore";
+import { createGoal, updateGoalProgress } from "./goalLifecycle";
+
+function assert(
+    condition: boolean,
+    message: string,
+): asserts condition {
+    if (!condition) {
+        throw new Error(`ТЕСТ НЕ ПРОЙДЕН: ${message}`);
+    }
+}
+
+function assertThrows(
+    callback: () => void,
+    message: string,
+): void {
+    let thrown = false;
+
+    try {
+        callback();
+    } catch {
+        thrown = true;
+    }
+
+    assert(thrown, message);
+}
+
+console.log("=== ТЕСТЫ ХРАНИЛИЩА ЦЕЛЕЙ NPC ===");
+
+resetGoalStore();
+
+const firstGoal = createGoal({
+    id: "find-job",
+    description: "Найти работу",
+    horizon: "medium_term",
+    priority: 80,
+    createdAtMinute: 100,
+});
+
+const secondGoal = createGoal({
+    id: "learn-cooking",
+    description: "Научиться готовить",
+    horizon: "long_term",
+    priority: 50,
+    createdAtMinute: 100,
+});
+
+addCharacterGoal("npc-1", firstGoal);
+addCharacterGoal("npc-1", secondGoal);
+
+assert(
+    getCharacterGoals("npc-1").length === 2,
+    "У одного персонажа может быть несколько целей.",
+);
+console.log("Несколько целей одного персонажа: OK");
+
+assert(
+    getCharacterGoal("npc-1", "find-job")?.description === "Найти работу",
+    "Цель должна находиться по ID.",
+);
+console.log("Поиск цели по ID: OK");
+
+addCharacterGoal("npc-2", firstGoal);
+
+assert(
+    getCharacterGoals("npc-2").length === 1 &&
+    getCharacterGoals("npc-1").length === 2,
+    "Цели разных персонажей должны храниться отдельно.",
+);
+console.log("Изоляция целей разных персонажей: OK");
+
+assertThrows(
+    () => addCharacterGoal("npc-1", firstGoal),
+    "Нельзя добавлять повторный ID одному персонажу.",
+);
+console.log("Защита от повторного ID: OK");
+
+const updatedGoal = updateGoalProgress(firstGoal, 40, 120);
+updateCharacterGoal("npc-1", "find-job", updatedGoal);
+
+assert(
+    getCharacterGoal("npc-1", "find-job")?.progress === 40,
+    "Обновлённое состояние цели должно сохраняться.",
+);
+console.log("Обновление цели: OK");
+
+const completedGoal = updateGoalProgress(updatedGoal, 100, 140);
+updateCharacterGoal("npc-1", "find-job", completedGoal);
+
+assert(
+    getCharacterGoal("npc-1", "find-job")?.status === "completed" &&
+    getCharacterGoals("npc-1").length === 2,
+    "Завершённая цель должна оставаться в истории.",
+);
+console.log("Сохранение завершённой цели в истории: OK");
+
+assertThrows(
+    () => updateCharacterGoal("npc-1", "find-job", {
+        ...completedGoal,
+        id: "different-id",
+    }),
+    "Нельзя менять ID существующей цели.",
+);
+
+assertThrows(
+    () => updateCharacterGoal("npc-1", "missing-goal", firstGoal),
+    "Нельзя обновлять отсутствующую цель.",
+);
+console.log("Проверка некорректных обновлений: OK");
+
+const returnedGoal = getCharacterGoal("npc-1", "find-job");
+assert(returnedGoal !== undefined, "Цель должна существовать.");
+
+(returnedGoal as { description: string }).description = "Изменено снаружи";
+
+assert(
+    getCharacterGoal("npc-1", "find-job")?.description === "Найти работу",
+    "Изменение возвращённого объекта не должно менять хранилище.",
+);
+console.log("Защита внутреннего состояния от внешнего изменения: OK");
+
+removeCharacterGoals("npc-1");
+
+assert(
+    getCharacterGoals("npc-1").length === 0 &&
+    getCharacterGoals("npc-2").length === 1,
+    "Удаление целей одного персонажа не должно затрагивать остальных.",
+);
+console.log("Удаление целей персонажа: OK");
+
+resetGoalStore();
+
+assert(
+    getCharacterGoals("npc-2").length === 0,
+    "Сброс должен очищать всё хранилище.",
+);
+console.log("Полный сброс хранилища: OK");
+
+console.log("=== ВСЕ ТЕСТЫ ПРОЙДЕНЫ ===");
