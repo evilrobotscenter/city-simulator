@@ -1,4 +1,5 @@
 import {
+    calculateUtilityBreakdown,
     calculateUtilityScore,
 } from "./utilityCalculations";
 
@@ -47,16 +48,40 @@ assert(
 );
 console.log("Взвешенная оценка: OK");
 
+const breakdown = calculateUtilityBreakdown(factors);
+
 assert(
-    calculateUtilityScore([]) === 0,
-    "Пустой список факторов должен давать оценку 0.",
+    breakdown.score === 67 &&
+    breakdown.totalWeight === 100 &&
+    breakdown.factors.length === 4,
+    "Расшифровка должна содержать итоговую оценку, общий вес и все факторы.",
+);
+
+assert(
+    breakdown.factors[0].id === "need" &&
+    breakdown.factors[0].contribution === 36 &&
+    breakdown.factors[2].contribution === 5,
+    "Вклад факторов должен рассчитываться с учётом их веса.",
+);
+console.log("Расшифровка вкладов факторов: OK");
+
+const emptyBreakdown = calculateUtilityBreakdown([]);
+
+assert(
+    emptyBreakdown.score === 0 &&
+    emptyBreakdown.totalWeight === 0 &&
+    emptyBreakdown.factors.length === 0,
+    "Пустой список должен давать пустую расшифровку с нулевой оценкой.",
 );
 console.log("Пустой список факторов: OK");
 
+const zeroWeightBreakdown = calculateUtilityBreakdown([
+    { id: "ignored", value: 100, weight: 0 },
+]);
+
 assert(
-    calculateUtilityScore([
-        { id: "ignored", value: 100, weight: 0 },
-    ]) === 0,
+    zeroWeightBreakdown.score === 0 &&
+    zeroWeightBreakdown.factors[0].contribution === 0,
     "Факторы с нулевым весом не должны влиять на оценку.",
 );
 console.log("Нулевой вес: OK");
