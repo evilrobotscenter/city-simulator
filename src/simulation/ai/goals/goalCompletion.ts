@@ -61,6 +61,10 @@ export function canCompleteGoal(
 
     const goalNode = findGoal(getCharacterGoalTree(characterId));
 
-    return goalNode !== undefined &&
-        areRequiredSubgoalsComplete(goalNode);
+    return (
+        goalNode !== undefined &&
+        goalNode.goal.status !== "completed" &&
+        goalNode.goal.status !== "abandoned" &&
+        areRequiredSubgoalsComplete(goalNode)
+    );
 }
