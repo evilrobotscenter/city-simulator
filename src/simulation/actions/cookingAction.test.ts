@@ -35,6 +35,11 @@ import {
     moveCharacter,
 } from "../world/movement";
 
+import {
+    getRoomCondition,
+    registerRoomCondition,
+} from "../world/roomConditions";
+
 
 function assert(
     condition: boolean,
@@ -74,6 +79,8 @@ function registerTestKitchen(): void {
             bidirectional: true,
             distanceMeters: 10,
         });
+
+        registerRoomCondition("test_kitchen");
     }
 
     const result = moveCharacter(
@@ -187,6 +194,9 @@ function testKitchenRequired(): void {
     const initialTime =
         getGameTimeState().clock.totalMinutes;
 
+    const initialCleanliness =
+        getRoomCondition("test_kitchen")?.cleanliness;
+
     cook("fried_eggs");
 
     character = getPlayerCharacter();
@@ -261,6 +271,12 @@ function testCookingAtKitchen(): void {
     );
 
     assert(
+        initialCleanliness !== undefined &&
+        getRoomCondition("test_kitchen")?.cleanliness === initialCleanliness - 2,
+        "После приготовления чистота кухни должна снизиться на 2 пункта.",
+    );
+
+    assert(
         character.currentActivity === "standing",
         "После готовки персонаж должен вернуться к стоянию.",
     );
@@ -269,6 +285,7 @@ function testCookingAtKitchen(): void {
     console.log("Списание яиц: OK");
     console.log("Получение яичницы: OK");
     console.log("Продвижение времени: OK");
+    console.log("Загрязнение кухни после готовки: OK");
 }
 
 
