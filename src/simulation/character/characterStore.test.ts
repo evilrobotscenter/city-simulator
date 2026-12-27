@@ -17,6 +17,15 @@ import {
     registerCharacterLocation,
 } from "../world/movement";
 
+import {
+    addCharacterGoal,
+    getCharacterGoals,
+} from "../ai/goals/goalStore";
+
+import {
+    createGoal,
+} from "../ai/goals/goalLifecycle";
+
 function assert(
     condition: boolean,
     message: string,
@@ -54,6 +63,25 @@ const npc = createCharacter(
 
 registerCharacter(npc);
 registerCharacterLocation("npc_test_1", "harbor");
+
+assert(
+    getCharacterGoals("player").length === 0 &&
+    getCharacterGoals("npc_test_1").length === 0,
+    "При регистрации персонажа должно создаваться пустое хранилище целей.",
+);
+
+addCharacterGoal("npc_test_1", createGoal({
+    id: "npc-test-goal",
+    description: "Найти жильё",
+    horizon: "medium_term",
+    priority: 70,
+    createdAtMinute: 0,
+}));
+
+assert(
+    getCharacterGoals("npc_test_1").length === 1,
+    "NPC должен получать и хранить собственные цели.",
+);
 
 assert(
     getCharacter("npc_test_1")?.name === "Тестовый NPC",
@@ -130,12 +158,26 @@ assert(
     "Удаление NPC не должно затрагивать игрока.",
 );
 
+assert(
+    getCharacterGoals("npc_test_1").length === 0 &&
+    getCharacterGoals("player").length === 0,
+    "При удалении NPC должны удаляться только его цели.",
+);
+
 expectError(
     () => removeCharacter("player"),
     "Игрока нельзя удалить отдельно от полного сброса.",
 );
 
 console.log("Удаление NPC без влияния на игрока: OK");
+
+addCharacterGoal("player", createGoal({
+    id: "player-test-goal",
+    description: "Освоиться в городе",
+    horizon: "long_term",
+    priority: 90,
+    createdAtMinute: 0,
+}));
 
 resetPlayerCharacter();
 
@@ -145,5 +187,10 @@ assert(
     "Полный сброс должен оставить только нового игрока.",
 );
 
-console.log("Полный сброс реестра: OK");
+assert(
+    getCharacterGoals("player").length === 0,
+    "Полный сброс должен очищать цели старого игрока.",
+);
+
+console.log("Полный сброс реестра и целей: OK");
 console.log("=== ВСЕ ТЕСТЫ ПРОЙДЕНЫ ===");
