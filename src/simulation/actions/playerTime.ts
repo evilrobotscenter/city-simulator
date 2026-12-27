@@ -1,4 +1,3 @@
-
 import {
     advanceGameTimeBy,
     getGameTimeState,
@@ -7,36 +6,19 @@ import {
 import {
     getPlayerCharacter,
     updatePlayerCharacter,
-    processDailyPhysiology,
-    applyActivityEnergy,
-    recoverPhysicalFatigue,
-    calculatePhysicalFatigueRecovery,
+    advanceCharacterStateSegment,
 } from "../character";
 
 import type {
     SleepSurface,
 } from "../character/sleepQuality";
 
-import {
-    advanceNeeds,
-} from "../needs";
-
-import {
-    recoverInjuries,
-} from "../character/injuryRecoverySimulation";
-
-import {
-    recoverIllnesses,
-} from "../character/illnessRecoverySimulation";
-
 /**
- * Продвигает игровое время и обновляет состояние персонажа.
+ * Продвигает общие игровые часы и обновляет состояние игрока.
  *
- * recoveryMultiplier влияет только на восстановление
- * обычной энергии.
- *
- * sleepSurface определяет эффективность восстановления
- * физиологической усталости во время сна.
+ * Физиологическое обновление одного персонажа вынесено
+ * в advanceCharacterStateSegment(), чтобы эту же механику
+ * могли использовать NPC без повторного продвижения мировых часов.
  */
 export function advancePlayerTimeBy(
     minutes: number,
@@ -86,74 +68,22 @@ export function advancePlayerTimeBy(
             );
         }
 
+        // Мировые часы продвигаются только один раз.
         advanceGameTimeBy(segmentMinutes);
 
-        const updatedTimeState = getGameTimeState();
-
         const totalMinutes =
-            updatedTimeState.clock.totalMinutes;
+            getGameTimeState().clock.totalMinutes;
 
-        const updatedNeeds = advanceNeeds(
-            character.needs,
-            totalMinutes,
-            {
-                activity: character.currentActivity,
-            },
-        );
-
-        character = {
-            ...character,
-            needs: updatedNeeds,
-        };
-
-        // Восстановление обычной энергии.
-        character = applyActivityEnergy(
+        character = advanceCharacterStateSegment(
             character,
-            character.currentActivity,
             segmentMinutes,
+            totalMinutes,
+            segmentMinutes === minutesUntilMidnight,
             recoveryMultiplier,
+            sleepSurface,
         );
-
-        // Отдельное восстановление физиологической усталости.
-        const fatigueRecovery =
-            calculatePhysicalFatigueRecovery(
-                character.currentActivity,
-                segmentMinutes,
-                sleepSurface,
-            );
-
-        character = {
-            ...character,
-            physicalFatigue: recoverPhysicalFatigue(
-                character.physicalFatigue,
-                fatigueRecovery,
-            ),
-        };
-
-        const elapsedHours = segmentMinutes / 60;
-
-        character = {
-            ...character,
-            health: recoverIllnesses(
-                recoverInjuries(
-                    character.health,
-                    elapsedHours,
-                ),
-                elapsedHours,
-            ),
-            nutrition: {
-                ...character.nutrition,
-                dailyElapsedMinutes:
-                    character.nutrition.dailyElapsedMinutes +
-                    segmentMinutes,
-            },
-        };
 
         remainingMinutes -= segmentMinutes;
-
-        if (segmentMinutes === minutesUntilMidnight) {
-            character = processDailyPhysiology(character);
-        }
     }
 
     updatePlayerCharacter(character);
