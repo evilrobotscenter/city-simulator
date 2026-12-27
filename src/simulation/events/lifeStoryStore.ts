@@ -90,6 +90,117 @@ function validateId(value: string, label: string): string {
 function copyLifeStory(story: LifeStory): LifeStory {
     return {
         ...story,
+        ...(story.archive ? { archive: { ...story.archive } } : {}),
+        participantIds: [...story.participantIds],
+        eventIds: [...story.eventIds],
+    };
+}
+
+function getRequiredStory(storyId: string): LifeStory {
+    const id = resolveLifeStoryId(storyId);
+    const story = storiesById.get(id);
+
+    if (!story) {
+        throw new Error(`Жизненная история с ID "${id}" не найдена.`);
+    }
+    if (story.status === "archived") {
+        throw new Error(`Архивная история "${id}" доступна только для чтения.`);
+    }
+
+    return story;
+}
+port {
+    createLifeStory,
+    type LifeStory,
+    type LifeStoryInput,
+} from "./lifeStory";
+import { getLifeEventById } from "./lifeEventStore";
+
+/**
+ * Отдельное хранилище связных жизненных историй.
+ *
+ * Истории ссылаются на события по ID, но не владеют ими.
+ * Удаление истории не удаляет события, а удаление события не изменяет
+ * автоматически связанные с ним истории.
+ */
+const storiesById = new Map<string, LifeStory>();
+
+/**
+ * Перенаправления устаревших ID на актуальные истории.
+ * Значения могут ссылаться на другие перенаправления: это позволяет
+ * объединять истории несколько раз, не теряя самые старые ID.
+ */
+const lifeStoryIdRedirects = new Map<string, string>();
+
+/**
+ * Разрешает цепочку перенаправлений и возвращает актуальный ID.
+ * Для обычного ID возвращает исходное значение.
+ */
+export function resolveLifeStoryId(storyId: string): string {
+    let currentId = validateId(storyId, "ID истории");
+    const visited = new Set<string>();
+
+    while (lifeStoryIdRedirects.has(currentId)) {
+        if (visited.has(currentId)) {
+            throw new Error("Обнаружен цикл перенаправлений ID жизненных историй.");
+        }
+
+        visited.add(currentId);
+        currentId = lifeStoryIdRedirects.get(currentId)!;
+    }
+
+    return currentId;
+}
+
+/**
+ * Регистрирует устаревший ID как перенаправление на существующую историю.
+ *
+ * Старый ID не должен принадлежать активной истории: перед регистрацией
+ * перенаправления вызывающая операция должна перенести необходимые данные
+ * в целевую историю и удалить исходную. Целевой ID разрешается до конечного,
+ * поэтому допускаются цепочки последовательных объединений.
+ */
+export function registerLifeStoryIdRedirect(
+    oldStoryId: string,
+    targetStoryId: string,
+): void {
+    const oldId = validateId(oldStoryId, "Устаревший ID истории");
+    const targetId = validateId(targetStoryId, "Целевой ID истории");
+
+    if (oldId === targetId) {
+        throw new Error("Нельзя перенаправить ID истории на самого себя.");
+    }
+
+    if (storiesById.has(oldId) || lifeStoryIdRedirects.has(oldId)) {
+        throw new Error(`ID истории "${oldId}" уже используется.`);
+    }
+
+    const resolvedTargetId = resolveLifeStoryId(targetId);
+
+    if (oldId === resolvedTargetId) {
+        throw new Error("Перенаправление создаёт цикл ID жизненных историй.");
+    }
+
+    if (!storiesById.has(resolvedTargetId)) {
+        throw new Error(
+            `Целевая жизненная история с ID "${resolvedTargetId}" не найдена.`,
+        );
+    }
+
+    lifeStoryIdRedirects.set(oldId, resolvedTargetId);
+}
+
+function validateId(value: string, label: string): string {
+    if (typeof value !== "string" || !value.trim()) {
+        throw new Error(`${label} должен быть непустой строкой.`);
+    }
+
+    return value.trim();
+}
+
+function copyLifeStory(story: LifeStory): LifeStory {
+    return {
+        ...story,
         participantIds: [...story.participantIds],
         eventIds: [...story.eventIds],
     };
@@ -159,11 +270,51 @@ export function getLifeStoryCount(): number {
     return storiesById.size;
 }
 
-/** Удаляет историю по ID. Возвращает true, если она существовала. */
+/**
+ * Архивирует ручную или сюжетную историю без потери её событий и участников.
+ * Архивная история остаётся доступной для чтения, но не для изменения.
+ */
+export function archiveLifeStory(
+    storyId: string,
+    reason: string,
+    archivedAtMinute: number,
+): boolean {
+    const id = resolveLifeStoryId(storyId);
+    const normalizedReason = validateId(reason, "Причина архивации");
+    const story = storiesById.get(id);
+
+    if (!story || story.status === "archived") {
+        return false;
+    }
+    if (story.origin === "automatic") {
+        throw new Error("Автоматические истории нельзя архивировать вручную: их можно перестроить.");
+    }
+    if (!Number.isInteger(archivedAtMinute) || archivedAtMinute < 0) {
+        throw new Error("Время архивации должно быть целым числом не меньше нуля.");
+    }
+
+    storiesById.set(id, {
+        ...story,
+        status: "archived",
+        archive: { reason: normalizedReason, archivedAtMinute },
+    });
+    return true;
+}
+
+/**
+ * Удаляет только автоматическую историю, которую можно восстановить из архива событий.
+ * Ручные и сюжетные истории необходимо архивировать, а не уничтожать.
+ */
 export function removeLifeStory(storyId: string): boolean {
     const id = resolveLifeStoryId(storyId);
-    const removed = storiesById.delete(id);
+    const story = storiesById.get(id);
 
+    if (!story) return false;
+    if (story.origin !== "automatic") {
+        throw new Error("Ручные и сюжетные истории нельзя физически удалять. Используй archiveLifeStory().");
+    }
+
+    const removed = storiesById.delete(id);
     if (removed) {
         for (const [oldId, targetId] of lifeStoryIdRedirects) {
             if (resolveLifeStoryId(targetId) === id) {
@@ -171,7 +322,6 @@ export function removeLifeStory(storyId: string): boolean {
             }
         }
     }
-
     return removed;
 }
 
@@ -242,11 +392,11 @@ export function removeLifeEventFromStory(
     storyId: string,
     eventId: string,
 ): boolean {
-    const id = validateId(storyId, "ID истории");
+    const id = resolveLifeStoryId(storyId);
     const normalizedEventId = validateId(eventId, "ID события");
-    const story = storiesById.get(id);
+    const story = getRequiredStory(id);
 
-    if (!story || !story.eventIds.includes(normalizedEventId)) {
+    if (!story.eventIds.includes(normalizedEventId)) {
         return false;
     }
 
@@ -295,14 +445,14 @@ export function removeLifeStoryParticipant(
     storyId: string,
     participantId: string,
 ): boolean {
-    const id = validateId(storyId, "ID истории");
+    const id = resolveLifeStoryId(storyId);
     const normalizedParticipantId = validateId(
         participantId,
         "ID участника",
     );
-    const story = storiesById.get(id);
+    const story = getRequiredStory(id);
 
-    if (!story || !story.participantIds.includes(normalizedParticipantId)) {
+    if (!story.participantIds.includes(normalizedParticipantId)) {
         return false;
     }
 
