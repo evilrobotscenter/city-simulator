@@ -8,3 +8,4 @@ export * from "./motivationEventRuleApplication";
 export * from "./motivationEventRuleHistory";
 export * from "./motivationEventRuleHistoryStore";
 export * from "./motivationConflictRules";
+export * from "./motivationConflictEvaluation";
