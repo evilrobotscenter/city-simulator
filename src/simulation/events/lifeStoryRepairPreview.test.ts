@@ -59,6 +59,16 @@ function runTests(): void {
     const redirectsBefore = [...getAllLifeStoryIdRedirects().entries()];
     const preview = previewLifeStoryRepair();
 
+    const unrepresentedEventIds = preview.diagnostics.quality.issues
+        .filter((issue) => issue.code === "unrepresented_event")
+        .map((issue) => issue.eventId);
+
+    assert(
+        unrepresentedEventIds.length === 2 &&
+            unrepresentedEventIds.includes("work-alice") &&
+            unrepresentedEventIds.includes("meet-alice-bob"),
+        "Диагностика качества должна считать события без автоматических историй непредставленными, даже если они есть в ручной или сюжетной истории.",
+    );
     assert(
         preview.missingAssignments === 2 &&
             preview.affectedEvents === 2,
@@ -71,7 +81,7 @@ function runTests(): void {
             item.category === "work" &&
             item.participantIds.join(",") === "alice",
         ),
-        "Для индивидуального события должен быть указан отдельный план для участника.",
+        "Для индивидуального непредставленного события должен быть указан отдельный план для участника.",
     );
     assert(
         preview.assignments.some((item) =>
@@ -80,7 +90,7 @@ function runTests(): void {
             item.category === "relationships" &&
             item.participantIds.join(",") === "alice,bob",
         ),
-        "Для события отношений должен быть указан общий план со всеми участниками.",
+        "Для непредставленного события отношений должен быть указан общий план со всеми участниками.",
     );
     assert(
         preview.changesApplied === false &&
@@ -106,6 +116,7 @@ function runTests(): void {
         "Для пустого архива план должен быть пустым и не менять хранилища.",
     );
 
+    console.log("Обнаружение событий без автоматических историй: OK");
     console.log("План индивидуального и общего восстановления: OK");
     console.log("Ручные и сюжетные истории не засчитываются как автоматическое покрытие: OK");
     console.log("Предварительный просмотр не меняет хранилища: OK");
