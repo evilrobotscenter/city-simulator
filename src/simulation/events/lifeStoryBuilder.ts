@@ -24,6 +24,8 @@ export type LifeStoryGroupCategory =
 
 export type LifeStoryGrouping = "individual" | "shared";
 
+export type LifeStoryGroupingCategory = LifeStoryGroupCategory;
+
 interface LifeStoryGroupingRule {
     category: LifeStoryGroupCategory;
     grouping: LifeStoryGrouping;
@@ -187,4 +189,12 @@ export function buildLifeStoriesForEvent(eventId: string): LifeStoryBuildResult 
     }
 
     return result;
+}
+
+
+/** Возвращает тематическую категорию, по которой builder группирует событие. */
+export function getLifeStoryGroupingCategory(
+    eventType: LifeEventType,
+): LifeStoryGroupingCategory {
+    return RULES[eventType].category;
 }
