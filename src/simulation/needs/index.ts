@@ -3,3 +3,4 @@ export * from "./needsState";
 export * from "./needsSimulation";
 export * from "./needCatalog";
 export * from "./individualNeedsProfile";
+export * from "./needDrive";
