@@ -1,25 +1,33 @@
 import { getAllLifeEvents } from "./lifeEventStore";
 import { getAllLifeStories } from "./lifeStoryStore";
 import {
+    hasDirectRelationshipLink,
+    isRelationshipLifeEventType,
+} from "./lifeStoryMerge";
+import {
     getLifeStoryGroupingCategory,
     type LifeStoryGroupingCategory,
 } from "./lifeStoryBuilder";
 
 export type LifeStoryQualityIssueCode =
     | "mixed_categories"
-    | "unrepresented_event";
+    | "unrepresented_event"
+    | "unmerged_relationship_stories";
 
 export interface LifeStoryQualityIssue {
     code: LifeStoryQualityIssueCode;
     storyId?: string;
     eventId?: string;
     categories?: ReadonlyArray<LifeStoryGroupingCategory>;
+    storyIds?: ReadonlyArray<string>;
+    linkingEventIds?: ReadonlyArray<string>;
     message: string;
 }
 
 export interface LifeStoryQualityReport {
     checkedStories: number;
     checkedArchiveEvents: number;
+    candidateMergePairs: number;
     issues: ReadonlyArray<LifeStoryQualityIssue>;
 }
 
@@ -77,9 +85,43 @@ export function inspectLifeStoryQuality(): LifeStoryQualityReport {
         });
     }
 
+    const relationshipStories = automaticStories.filter((story) =>
+        story.eventIds.every((eventId) => {
+            const event = eventsById.get(eventId);
+            return event !== undefined && isRelationshipLifeEventType(event.type);
+        }),
+    );
+    let candidateMergePairs = 0;
+
+    for (let firstIndex = 0; firstIndex < relationshipStories.length; firstIndex += 1) {
+        for (
+            let secondIndex = firstIndex + 1;
+            secondIndex < relationshipStories.length;
+            secondIndex += 1
+        ) {
+            const first = relationshipStories[firstIndex];
+            const second = relationshipStories[secondIndex];
+            const linkingEventIds = events
+                .filter((event) => hasDirectRelationshipLink(event, first, second))
+                .map((event) => event.id);
+
+            if (linkingEventIds.length === 0) continue;
+
+            candidateMergePairs += 1;
+            issues.push({
+                code: "unmerged_relationship_stories",
+                storyIds: [first.id, second.id],
+                linkingEventIds,
+                message:
+                    `Автоматические истории "${first.id}" и "${second.id}" могут быть объединены: найдено прямое связывающее событие (${linkingEventIds.join(", ")}).`,
+            });
+        }
+    }
+
     return {
         checkedStories: automaticStories.length,
         checkedArchiveEvents: events.length,
+        candidateMergePairs,
         issues,
     };
 }
@@ -93,6 +135,7 @@ export function formatLifeStoryQualityReport(
         "",
         `Проверено автоматических историй: ${report.checkedStories}`,
         `Проверено событий архива: ${report.checkedArchiveEvents}`,
+        `Кандидатов на объединение историй отношений: ${report.candidateMergePairs}`,
         `Предупреждений: ${report.issues.length}`,
     ];
 
@@ -102,7 +145,9 @@ export function formatLifeStoryQualityReport(
         for (const issue of report.issues) {
             const label = issue.code === "mixed_categories"
                 ? "Смешаны тематические категории"
-                : "Событие не включено в автоматические истории";
+                : issue.code === "unrepresented_event"
+                    ? "Событие не включено в автоматические истории"
+                    : "Возможное объединение историй отношений";
 
             lines.push(`[ПРЕДУПРЕЖДЕНИЕ] ${label}. ${issue.message}`);
         }
