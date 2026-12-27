@@ -36,7 +36,7 @@ const settings = createIndividualNeedsProfile("npc-1", {
     hunger: { importance: 90 },
     thirst: { importance: 100 },
     communication: { importance: 80, sensitivity: 100 },
-    romanticIntimacy: { enabled: true, importance: 100 },
+    romanticIntimacy: { enabled: false, importance: 100 },
 });
 
 const evaluated = evaluateNeedDrives(satisfaction, settings);
