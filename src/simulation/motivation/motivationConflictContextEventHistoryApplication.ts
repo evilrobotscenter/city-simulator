@@ -61,6 +61,7 @@ export function applyMotivationConflictContextEventWithHistory(
         throw new Error("Игровое время события должно быть неотрицательным числом.");
     }
 
+    const normalizedEventId = input.eventId.trim();
     const records: MotivationConflictContextEventHistoryRecord[] = [];
     const application = applyMotivationConflictContextEvent(
         characterId,
@@ -72,7 +73,8 @@ export function applyMotivationConflictContextEventWithHistory(
                 : rule.factor.id;
 
             const record = createMotivationConflictContextEventHistoryRecord({
-                id: `${input.eventId.trim()}:${rule.id}`,
+                id: `${normalizedEventId}:${rule.id}`,
+                eventId: normalizedEventId,
                 characterId,
                 eventType,
                 eventDescription: input.eventDescription,
