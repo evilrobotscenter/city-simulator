@@ -1,13 +1,19 @@
 import {
     addLifeStory,
+    addLifeEventToStory,
+    addLifeStoryParticipant,
     getAllLifeStories,
     getLifeStoriesByEvent,
     getLifeStoriesByParticipant,
     getLifeStoryById,
     getLifeStoryCount,
+    removeLifeEventFromStory,
+    removeLifeStoryParticipant,
     removeLifeStory,
     resetLifeStoryStore,
 } from "./lifeStoryStore";
+import { addLifeEvent, getLifeEventById, resetLifeEventStore } from "./lifeEventStore";
+import type { LifeEventInput } from "./lifeEvent";
 import type { LifeStoryInput } from "./lifeStory";
 
 function assert(condition: unknown, message: string): asserts condition {
@@ -39,8 +45,21 @@ function makeStory(overrides: Partial<LifeStoryInput> = {}): LifeStoryInput {
     };
 }
 
+function makeEvent(overrides: Partial<LifeEventInput> = {}): LifeEventInput {
+    return {
+        id: "event-new",
+        type: "personal_milestone",
+        occurredAtMinute: 150,
+        participantIds: ["character-1"],
+        source: "simulation",
+        description: "Значимое событие в жизни персонажа.",
+        ...overrides,
+    };
+}
+
 function runTests(): void {
     resetLifeStoryStore();
+    resetLifeEventStore();
 
     addLifeStory(makeStory());
     addLifeStory(makeStory({
@@ -156,6 +175,112 @@ function runTests(): void {
         "Сброс должен очистить хранилище.",
     );
     console.log("Сброс хранилища: OK");
+
+    // Проверка операций изменения историй на реально зарегистрированных событиях.
+    resetLifeStoryStore();
+    resetLifeEventStore();
+
+    addLifeEvent(makeEvent({
+        id: "event-early",
+        occurredAtMinute: 50,
+        description: "Раннее событие.",
+    }));
+    addLifeEvent(makeEvent({
+        id: "event-middle",
+        occurredAtMinute: 100,
+        description: "Событие в середине.",
+    }));
+    addLifeEvent(makeEvent({
+        id: "event-late",
+        occurredAtMinute: 200,
+        description: "Позднее событие.",
+    }));
+    addLifeEvent(makeEvent({
+        id: "event-same-time",
+        occurredAtMinute: 100,
+        description: "Событие с тем же временем.",
+    }));
+
+    addLifeStory(makeStory({
+        id: "mutable-story",
+        eventIds: ["event-middle", "event-late"],
+    }));
+
+    addLifeEventToStory("mutable-story", "event-early");
+    assert(
+        getLifeStoryById("mutable-story")?.eventIds.join(",") ===
+            "event-early,event-middle,event-late",
+        "Новое раннее событие должно вставляться в начало по времени.",
+    );
+
+    addLifeEventToStory("mutable-story", "event-same-time");
+    assert(
+        getLifeStoryById("mutable-story")?.eventIds.join(",") ===
+            "event-early,event-middle,event-same-time,event-late",
+        "Событие с равным временем должно вставляться после существующего события этого времени.",
+    );
+
+    addLifeEventToStory("mutable-story", "event-late");
+    assertThrows(
+        () => addLifeEventToStory("mutable-story", "event-late"),
+        "Повторное добавление события в историю должно отклоняться.",
+    );
+    assertThrows(
+        () => addLifeEventToStory("mutable-story", "missing-event"),
+        "Добавление неизвестного события должно отклоняться.",
+    );
+    console.log("Добавление событий и хронологическая сортировка: OK");
+
+    assert(
+        removeLifeEventFromStory("mutable-story", "event-middle"),
+        "Существующее событие должно удаляться из истории.",
+    );
+    assert(
+        !removeLifeEventFromStory("mutable-story", "event-middle"),
+        "Повторное удаление события из истории должно вернуть false.",
+    );
+    assert(
+        getLifeEventById("event-middle") !== undefined,
+        "Удаление ссылки из истории не должно удалять само событие.",
+    );
+    assertThrows(
+        () => removeLifeEventFromStory("mutable-story", "event-early"),
+        "Нельзя удалять последнее событие истории.",
+    );
+    console.log("Удаление события только из истории: OK");
+
+    addLifeStoryParticipant("mutable-story", "character-3");
+    assert(
+        getLifeStoryById("mutable-story")?.participantIds.join(",") ===
+            "character-1,character-2,character-3",
+        "Новый участник должен добавляться в историю.",
+    );
+    assertThrows(
+        () => addLifeStoryParticipant("mutable-story", "character-3"),
+        "Повторное добавление участника должно отклоняться.",
+    );
+
+    assert(
+        removeLifeStoryParticipant("mutable-story", "character-2"),
+        "Существующий участник должен удаляться из истории.",
+    );
+    assert(
+        !removeLifeStoryParticipant("mutable-story", "character-2"),
+        "Повторное удаление участника должно вернуть false.",
+    );
+    assertThrows(
+        () => removeLifeStoryParticipant("mutable-story", "character-1"),
+        "Нельзя удалять последнего участника истории.",
+    );
+    console.log("Добавление и удаление участников: OK");
+
+    assertThrows(
+        () => addLifeEventToStory("missing-story", "event-early"),
+        "Добавление события в несуществующую историю должно отклоняться.",
+    );
+
+    resetLifeStoryStore();
+    resetLifeEventStore();
 
     console.log("=== ВСЕ ТЕСТЫ ПРОЙДЕНЫ ===");
 }
