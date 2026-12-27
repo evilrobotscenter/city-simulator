@@ -10,6 +10,7 @@ import {
     initializeWorld,
     registerCharacterLocation,
     clearCharacterLocations,
+    unregisterCharacterLocation,
 } from "../world";
 
 /**
@@ -92,6 +93,7 @@ export function removeCharacter(
     }
 
     characters.delete(characterId);
+    unregisterCharacterLocation(characterId);
 }
 
 // Игрок остаётся доступен через прежние функции,
