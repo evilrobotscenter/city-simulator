@@ -4,3 +4,4 @@ export * from "./personalityTraitRelations";
 export * from "./personalityRandom";
 export * from "./personalityTraitGeneration";
 export * from "./personalityFeatureCatalog";
+export * from "./individualPersonalityFeatureProfile";
