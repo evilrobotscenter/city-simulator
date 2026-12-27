@@ -130,6 +130,9 @@ export function buildLifeStoriesForEvent(eventId: string): LifeStoryBuildResult 
     if (!event) {
         throw new Error(`Жизненное событие с ID "${normalizedEventId}" не найдено.`);
     }
+    if (event.status === "retracted") {
+        throw new Error(`Отозванное событие "${normalizedEventId}" нельзя включить в автоматическую историю.`);
+    }
 
     const result: LifeStoryBuildResult = {
         eventId: normalizedEventId,
