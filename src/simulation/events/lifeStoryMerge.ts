@@ -250,14 +250,18 @@ export function integrateRelationshipEventWithExistingStories(
     let merged = false;
 
     while (true) {
-        const currentStories = [...new Map(
-            relationshipStories
-                .map((story) => resolveLifeStoryId(story.id))
-                .map((id) => [id, getLifeStoryById(id)] as const)
-                .filter((entry): entry is readonly [string, NonNullable<typeof entry[1]>] =>
-                    entry[1] !== undefined,
-                ),
-        ).values()];
+        const currentStoriesById = new Map<string, Readonly<LifeStory>>();
+
+        for (const story of relationshipStories) {
+            const currentId = resolveLifeStoryId(story.id);
+            const currentStory = getLifeStoryById(currentId);
+
+            if (currentStory) {
+                currentStoriesById.set(currentId, currentStory);
+            }
+        }
+
+        const currentStories = [...currentStoriesById.values()];
 
         let mergeOccurred = false;
 
