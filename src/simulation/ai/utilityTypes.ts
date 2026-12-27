@@ -9,3 +9,25 @@ export interface UtilityFactor {
     value: number;
     weight: number;
 }
+
+/**
+ * Вклад отдельного фактора в итоговую оценку.
+ *
+ * contribution — количество пунктов итоговой оценки,
+ * которое фактор добавил с учётом своего веса.
+ */
+export interface UtilityFactorBreakdown {
+    id: string;
+    value: number;
+    weight: number;
+    contribution: number;
+}
+
+/**
+ * Подробная расшифровка взвешенной оценки полезности.
+ */
+export interface UtilityScoreBreakdown {
+    score: number;
+    totalWeight: number;
+    factors: UtilityFactorBreakdown[];
+}
