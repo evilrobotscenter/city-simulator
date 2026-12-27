@@ -23,6 +23,8 @@ export type GoalStatus =
 export interface GoalState {
     id: string;
     description: string;
+    /** ID родительской цели; отсутствие означает корневую цель. */
+    parentGoalId?: string;
     horizon: GoalHorizon;
     priority: number;
     progress: number;
@@ -40,6 +42,8 @@ export interface GoalState {
 export interface CreateGoalInput {
     id: string;
     description: string;
+    /** Необязательная родительская цель того же персонажа. */
+    parentGoalId?: string;
     horizon: GoalHorizon;
     priority: number;
     createdAtMinute: number;
