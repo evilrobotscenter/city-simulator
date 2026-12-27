@@ -9,6 +9,7 @@ import {
     getLifeStoryById,
     getLifeStoryCount,
     resetLifeStoryStore,
+    resolveLifeStoryId,
 } from "./lifeStoryStore";
 import type { LifeEventInput } from "./lifeEvent";
 
@@ -104,6 +105,67 @@ function runTests(): void {
         invalidRejected = true;
     }
     assert(invalidRejected, "Пустой ID должен отклоняться.");
+
+
+    // Проверяем автоматическое объединение двух существующих историй отношений.
+    resetLifeStoryStore();
+    resetLifeEventStore();
+
+    addLifeEvent(makeEvent({
+        id: "merge-met-ab",
+        type: "met_person",
+        participantIds: ["alice", "bob"],
+        occurredAtMinute: 100,
+    }));
+    const ab = buildLifeStoriesForEvent("merge-met-ab");
+
+    addLifeEvent(makeEvent({
+        id: "merge-met-ac",
+        type: "met_person",
+        participantIds: ["alice", "carol"],
+        occurredAtMinute: 120,
+    }));
+    const ac = buildLifeStoriesForEvent("merge-met-ac");
+
+    addLifeEvent(makeEvent({
+        id: "merge-event-bc",
+        type: "became_friends",
+        participantIds: ["bob", "carol"],
+        occurredAtMinute: 200,
+    }));
+    const linked = buildLifeStoriesForEvent("merge-event-bc");
+
+    const primaryId = ab.storyIds[0];
+    const secondaryId = ac.storyIds[0];
+    const mergedStory = getLifeStoryById(primaryId);
+
+    assert(
+        linked.updatedStoryIds.includes(primaryId) &&
+            linked.storyIds.length === 1,
+        "Связывающее событие должно обновить объединённую историю, а не создавать третью.",
+    );
+    assert(
+        getLifeStoryCount() === 1 &&
+            resolveLifeStoryId(secondaryId) === primaryId,
+        "Две истории отношений должны объединиться с перенаправлением второго ID.",
+    );
+    assert(
+        mergedStory?.participantIds.join(",") === "alice,bob,carol" &&
+            mergedStory.eventIds.join(",") ===
+                "merge-met-ab,merge-met-ac,merge-event-bc",
+        "Объединённая история должна сохранить участников и хронологию всех событий.",
+    );
+
+    const linkedAgain = buildLifeStoriesForEvent("merge-event-bc");
+    assert(
+        linkedAgain.createdStoryIds.length === 0 &&
+            linkedAgain.updatedStoryIds.length === 0 &&
+            getLifeStoryCount() === 1,
+        "Повторная обработка связывающего события не должна создавать дубликаты.",
+    );
+
+    console.log("Автоматическое объединение связанных историй: OK");
+    console.log("Защита от повторного объединения: OK");
 
     resetLifeStoryStore();
     resetLifeEventStore();
