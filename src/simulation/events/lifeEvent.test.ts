@@ -45,6 +45,7 @@ console.log("=== ТЕСТЫ МОДЕЛИ ЖИЗНЕННОГО СОБЫТИЯ ===
 const event = createLifeEvent(makeInput());
 assert(
     event.id === "event-marriage-001" &&
+        event.status === "active" &&
         event.type === "marriage" &&
         event.occurredAtMinute === 1250,
     "Основные данные события должны сохраняться.",
