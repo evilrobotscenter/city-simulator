@@ -49,9 +49,13 @@ import {
 import {
     initializeWorld,
     registerCharacterLocation,
-    clearCharacterLocations,
+    resetWorld,
     unregisterCharacterLocation,
 } from "../world";
+
+import {
+    resetGameTime,
+} from "../time/store";
 
 /**
  * Единое хранилище персонажей.
@@ -231,11 +235,13 @@ export function updatePlayerCharacter(
 }
 
 /**
- * Полностью сбрасывает реестр персонажей и положение в мире.
- * Используется тестами для возврата к начальному состоянию симуляции.
+ * Полностью сбрасывает симуляцию к начальному состоянию.
+ *
+ * В отличие от удаления отдельного NPC, полный сброс очищает историю,
+ * резерв ID, динамическое состояние мира и игровое время. После этого
+ * начальный мир и новая героиня создаются заново.
  */
 export function resetPlayerCharacter(): void {
-    clearCharacterLocations();
     characters.clear();
     retiredCharacterIds.clear();
 
@@ -252,6 +258,10 @@ export function resetPlayerCharacter(): void {
     resetPersonalityFeatureEventProcessing();
     resetLifeEventStore();
     resetLifeStoryStore();
+
+    // Сброс динамического мира и времени до начальных значений.
+    resetWorld();
+    resetGameTime();
 
     characters.set("player", createPlayerCharacter());
 }
