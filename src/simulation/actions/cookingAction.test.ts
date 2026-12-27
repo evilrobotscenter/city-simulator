@@ -1,5 +1,7 @@
 import {
     cook,
+    clean,
+    washDishes,
 } from "./gameActions";
 
 import {
@@ -422,6 +424,161 @@ function testCookingWithoutCleanDishes(): void {
 }
 
 
+function testCompleteHouseholdCycle(): void {
+    console.log("\\n--- Полный бытовой цикл: готовка, мытьё и уборка ---");
+
+    resetTestState();
+    registerTestKitchen();
+
+    const initialCondition = getRoomCondition("test_kitchen");
+
+    if (!initialCondition) {
+        throw new Error(
+            "ТЕСТ НЕ ПРОЙДЕН: состояние тестовой кухни должно существовать.",
+        );
+    }
+
+    // Нормализуем кухню, чтобы сценарий не зависел от предыдущих тестов.
+    changeRoomDirtyDishes(
+        "test_kitchen",
+        -initialCondition.dirtyDishes,
+    );
+
+    const currentCondition = getRoomCondition("test_kitchen");
+
+    if (!currentCondition) {
+        throw new Error(
+            "ТЕСТ НЕ ПРОЙДЕН: состояние тестовой кухни должно существовать.",
+        );
+    }
+
+    if (currentCondition.cleanliness < 100) {
+        changeRoomCleanliness(
+            "test_kitchen",
+            100 - currentCondition.cleanliness,
+        );
+    }
+
+    let character = getPlayerCharacter();
+    const inventory = addItem(
+        character.inventory,
+        "eggs",
+        8,
+    );
+
+    updatePlayerCharacter({
+        ...character,
+        inventory,
+    });
+
+    const initialTime = getGameTimeState().clock.totalMinutes;
+    const initialEnergy = character.needs.needs.energy;
+
+    // Четыре блюда должны загрязнить кухню и использовать четыре единицы посуды.
+    for (let i = 0; i < 4; i++) {
+        cook("fried_eggs");
+    }
+
+    let condition = getRoomCondition("test_kitchen");
+
+    if (!condition) {
+        throw new Error(
+            "ТЕСТ НЕ ПРОЙДЕН: состояние тестовой кухни должно сохраниться.",
+        );
+    }
+
+    character = getPlayerCharacter();
+
+    assert(
+        getItemQuantity(character.inventory, "eggs") === 0 &&
+        getItemQuantity(character.inventory, "fried_eggs") === 4,
+        "Четыре приготовления должны израсходовать яйца и создать четыре блюда.",
+    );
+
+    assert(
+        condition.cleanDishes === 8 &&
+        condition.dirtyDishes === 4,
+        "После четырёх приготовлений должно остаться 8 чистых и 4 грязные единицы посуды.",
+    );
+
+    assert(
+        condition.cleanliness === 92,
+        "Четыре приготовления должны снизить чистоту кухни на 8 пунктов.",
+    );
+
+    // Первая партия моет три единицы, вторая — оставшуюся одну.
+    washDishes();
+
+    condition = getRoomCondition("test_kitchen")!;
+
+    assert(
+        condition.cleanDishes === 11 &&
+        condition.dirtyDishes === 1,
+        "Первое мытьё должно вернуть три единицы в чистый запас.",
+    );
+
+    assert(
+        condition.cleanliness === 92,
+        "Мытьё посуды не должно менять общую чистоту помещения.",
+    );
+
+    washDishes();
+
+    condition = getRoomCondition("test_kitchen")!;
+
+    assert(
+        condition.cleanDishes === 12 &&
+        condition.dirtyDishes === 0,
+        "Второе мытьё должно вернуть последнюю грязную единицу.",
+    );
+
+    assert(
+        condition.cleanDishes + condition.dirtyDishes === 12,
+        "Общий запас посуды должен оставаться равным двенадцати.",
+    );
+
+    // Уборка влияет на чистоту помещения, но не на состояние посуды.
+    clean(60);
+
+    condition = getRoomCondition("test_kitchen")!;
+
+    assert(
+        condition.cleanliness === 100,
+        "Уборка должна восстановить чистоту кухни до 100%.",
+    );
+
+    assert(
+        condition.cleanDishes === 12 &&
+        condition.dirtyDishes === 0,
+        "Уборка не должна менять количество чистой и грязной посуды.",
+    );
+
+    character = getPlayerCharacter();
+
+    assert(
+        getGameTimeState().clock.totalMinutes > initialTime,
+        "Весь бытовой цикл должен продвигать игровое время.",
+    );
+
+    assert(
+        character.needs.needs.energy < initialEnergy,
+        "Весь бытовой цикл должен расходовать обычную энергию.",
+    );
+
+    assert(
+        character.currentActivity === "standing",
+        "После завершения бытового цикла персонаж должен вернуться к стоянию.",
+    );
+
+    console.log("Готовка загрязняет кухню и расходует посуду: OK");
+    console.log("Мытьё возвращает посуду партиями 3 + 1: OK");
+    console.log("Мытьё не влияет на чистоту помещения: OK");
+    console.log("Уборка очищает помещение, не меняя посуду: OK");
+    console.log("Общее количество посуды сохраняется: OK");
+    console.log("Время, энергия и активность: OK");
+}
+
+
 function runCookingActionTests(): void {
     console.log("=== ИНТЕГРАЦИОННЫЕ ТЕСТЫ ГОТОВКИ ===");
 
@@ -430,6 +587,7 @@ function runCookingActionTests(): void {
     testCookingAtKitchen();
     testMissingIngredients();
     testCookingWithoutCleanDishes();
+    testCompleteHouseholdCycle();
 
     console.log("\n=== ВСЕ ТЕСТЫ ПРОЙДЕНЫ ===");
 }
