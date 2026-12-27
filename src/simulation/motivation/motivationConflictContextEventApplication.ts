@@ -71,7 +71,17 @@ export function applyMotivationConflictContextEvent(
             continue;
         }
 
-        removeCharacterMotivationConflictContextFactor(characterId, rule.factorId);
+        const removed = removeCharacterMotivationConflictContextFactor(
+            characterId,
+            rule.factorId,
+        );
+
+        if (!removed) {
+            throw new Error(
+                `Контекстный фактор "${rule.factorId}" не найден у персонажа "${characterId}".`,
+            );
+        }
+
         appliedRules.push({
             ruleId: rule.id,
             effect: "remove",
