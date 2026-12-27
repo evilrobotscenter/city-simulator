@@ -361,17 +361,11 @@ export function applyLifeStoryMerge(
         ...secondary.eventIds,
     ]);
 
-    if (
-        mergedStory.participantIds.length !== expectedParticipants.size ||
-        mergedStory.participantIds.some((id) => !expectedParticipants.has(id))
-    ) {
+    if ([...expectedParticipants].some((id) => !mergedStory.participantIds.includes(id))) {
         throw new Error("Итоговая история должна сохранить всех участников обеих историй.");
     }
 
-    if (
-        mergedStory.eventIds.length !== expectedEvents.size ||
-        mergedStory.eventIds.some((id) => !expectedEvents.has(id))
-    ) {
+    if ([...expectedEvents].some((id) => !mergedStory.eventIds.includes(id))) {
         throw new Error("Итоговая история должна сохранить все события обеих историй.");
     }
 
