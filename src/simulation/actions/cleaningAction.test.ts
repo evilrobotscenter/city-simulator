@@ -185,6 +185,10 @@ function testCleaningAlreadyCleanRoomIsRejected(): void {
         "Персонаж должен войти в помещение перед проверкой.",
     );
 
+    // Предыдущий тест мог оставить зал частично загрязнённым.
+    // Явно восстанавливаем чистоту, чтобы тест не зависел от порядка запуска.
+    changeRoomCleanliness("harbor_waiting_hall", 100);
+
     const initialCharacter = getPlayerCharacter();
     const initialTime =
         getGameTimeState().clock.totalMinutes;
