@@ -3,6 +3,7 @@ import type {
     UtilityFactor,
     UtilityScoreBreakdown,
 } from "../utilityTypes";
+import { getActiveCharacterGoals } from "./goalStore";
 import type { GoalState } from "./goalTypes";
 
 /**
@@ -63,4 +64,37 @@ export function evaluateGoal(
         priority: goal.priority,
         ...breakdown,
     };
+}
+
+/**
+ * Оценивает все активные цели персонажа и возвращает их
+ * по убыванию итоговой оценки.
+ *
+ * Ситуационные факторы задаются отдельно для каждой цели через Map,
+ * где ключ — ID цели. Цели без записи оцениваются только по приоритету.
+ * При равной оценке выше ставится цель с большим исходным приоритетом;
+ * если равны и они, сохраняется порядок регистрации в хранилище.
+ *
+ * Функция не изменяет цели и не выбирает действия NPC.
+ */
+export function evaluateCharacterGoals(
+    characterId: string,
+    contextualFactorsByGoal: ReadonlyMap<
+        string,
+        readonly UtilityFactor[]
+    > = new Map(),
+    priorityWeight = 50,
+): EvaluatedGoal[] {
+    const activeGoals = getActiveCharacterGoals(characterId);
+
+    return activeGoals
+        .map((goal) => evaluateGoal(
+            goal,
+            contextualFactorsByGoal.get(goal.id) ?? [],
+            priorityWeight,
+        ))
+        .sort((a, b) =>
+            b.score - a.score ||
+            b.priority - a.priority
+        );
 }
