@@ -5,6 +5,8 @@ import {
     getCharacterGoalTree,
     getCharacterRootGoals,
     getCharacterSubgoals,
+    pauseCharacterGoal,
+    resumeCharacterGoal,
     removeCharacterGoals,
     resetGoalStore,
     updateCharacterGoal,
@@ -258,6 +260,34 @@ assert(
     "Изменение возвращённого объекта не должно менять хранилище.",
 );
 console.log("Защита внутреннего состояния от внешнего изменения: OK");
+
+// Приостановка одной цели не должна менять остальные активные цели.
+pauseCharacterGoal("npc-1", "learn-cooking", 170);
+
+assert(
+    getCharacterGoal("npc-1", "learn-cooking")?.status === "paused" &&
+    getCharacterGoal("npc-1", "find-job")?.status === "completed",
+    "Приостановка одной цели не должна менять состояния других целей.",
+);
+console.log("Приостановка отдельной цели: OK");
+
+resumeCharacterGoal("npc-1", "learn-cooking", 180);
+
+assert(
+    getCharacterGoal("npc-1", "learn-cooking")?.status === "active",
+    "Приостановленная цель должна возвращаться в активное состояние.",
+);
+console.log("Возобновление цели: OK");
+
+assertThrows(
+    () => pauseCharacterGoal("npc-1", "find-job", 190),
+    "Завершённую цель нельзя приостановить.",
+);
+assertThrows(
+    () => resumeCharacterGoal("npc-1", "missing-goal", 190),
+    "Нельзя возобновить отсутствующую цель.",
+);
+console.log("Защита некорректной приостановки и возобновления: OK");
 
 removeCharacterGoals("npc-1");
 
