@@ -320,6 +320,67 @@ export function removeLifeStoryParticipant(
     return true;
 }
 
+/**
+ * Атомарно фиксирует объединение двух историй.
+ *
+ * Вызывается специализированным модулем объединения после всех проверок.
+ * Сначала проверяются обе истории и итоговая модель, затем синхронно
+ * обновляется основная история, удаляется вторая и регистрируется redirect.
+ */
+export function applyLifeStoryMerge(
+    primaryStoryId: string,
+    secondaryStoryId: string,
+    mergedStoryInput: LifeStoryInput,
+): void {
+    const primaryId = validateId(primaryStoryId, "ID основной истории");
+    const secondaryId = validateId(secondaryStoryId, "ID объединяемой истории");
+
+    if (primaryId === secondaryId) {
+        throw new Error("Нельзя объединить историю саму с собой.");
+    }
+
+    const primary = storiesById.get(primaryId);
+    const secondary = storiesById.get(secondaryId);
+
+    if (!primary || !secondary) {
+        throw new Error("Обе истории должны существовать перед объединением.");
+    }
+
+    const mergedStory = createLifeStory(mergedStoryInput);
+
+    if (mergedStory.id !== primaryId) {
+        throw new Error("Итоговая история должна сохранить ID основной истории.");
+    }
+
+    const expectedParticipants = new Set([
+        ...primary.participantIds,
+        ...secondary.participantIds,
+    ]);
+    const expectedEvents = new Set([
+        ...primary.eventIds,
+        ...secondary.eventIds,
+    ]);
+
+    if (
+        mergedStory.participantIds.length !== expectedParticipants.size ||
+        mergedStory.participantIds.some((id) => !expectedParticipants.has(id))
+    ) {
+        throw new Error("Итоговая история должна сохранить всех участников обеих историй.");
+    }
+
+    if (
+        mergedStory.eventIds.length !== expectedEvents.size ||
+        mergedStory.eventIds.some((id) => !expectedEvents.has(id))
+    ) {
+        throw new Error("Итоговая история должна сохранить все события обеих историй.");
+    }
+
+    // Все проверки завершены. Ниже — только синхронные операции над Map.
+    storiesById.set(primaryId, mergedStory);
+    storiesById.delete(secondaryId);
+    lifeStoryIdRedirects.set(secondaryId, primaryId);
+}
+
 /** Очищает хранилище; предназначено для тестов и сброса симуляции. */
 export function resetLifeStoryStore(): void {
     storiesById.clear();
