@@ -9,7 +9,7 @@ import type {
 function assert(
     condition: boolean,
     message: string,
-): void {
+): asserts condition {
     if (!condition) {
         throw new Error(`ТЕСТ НЕ ПРОЙДЕН: ${message}`);
     }
@@ -59,6 +59,7 @@ const schedule: ScheduleEntry[] = [
         startMinuteOfDay: 13 * 60,
         durationMinutes: 60,
         priority: 90,
+        flexibility: 20,
     },
 ];
 
