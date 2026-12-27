@@ -54,6 +54,32 @@ function validateGoalRequirement(goal: GoalState): void {
     }
 }
 
+/**
+ * Проверяет обязательные подцели непосредственно по данным хранилища.
+ * Не импортирует goalCompletion, чтобы не создавать циклическую зависимость.
+ */
+function areRequiredSubgoalsComplete(
+    characterGoals: Map<string, GoalState>,
+    parentGoalId: string,
+): boolean {
+    const subgoals = [...characterGoals.values()].filter(
+        (goal) => goal.parentGoalId === parentGoalId,
+    );
+
+    return subgoals.every((subgoal) => {
+        const requirement = subgoal.parentGoalRequirement ?? "required";
+
+        if (requirement === "optional") {
+            return true;
+        }
+
+        return (
+            subgoal.status === "completed" &&
+            areRequiredSubgoalsComplete(characterGoals, subgoal.id)
+        );
+    });
+}
+
 function validateParentGoal(
     characterGoals: Map<string, GoalState>,
     goalId: string,
@@ -268,6 +294,16 @@ export function updateCharacterGoal(
         goalId,
         updatedGoal.parentGoalId,
     );
+
+    if (
+        existingGoal.status !== "completed" &&
+        updatedGoal.status === "completed" &&
+        !areRequiredSubgoalsComplete(characterGoals!, goalId)
+    ) {
+        throw new Error(
+            `Нельзя завершить цель "${goalId}": не все обязательные подцели выполнены.`,
+        );
+    }
 
     characterGoals!.set(goalId, { ...updatedGoal });
 }
