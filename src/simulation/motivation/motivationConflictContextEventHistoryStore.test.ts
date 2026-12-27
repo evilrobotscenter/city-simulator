@@ -2,6 +2,8 @@ import {
     addCharacterMotivationConflictContextEventHistoryRecord,
     getCharacterMotivationConflictContextEventHistory,
     getCharacterMotivationConflictContextEventHistoryByType,
+    getCharacterMotivationConflictContextEventHistoryByEventId,
+    getCharacterMotivationConflictContextEventHistoryByFactorId,
     getCharacterMotivationConflictContextEventHistoryCount,
     removeCharacterMotivationConflictContextEventHistory,
     resetMotivationConflictContextEventHistoryStore,
@@ -32,6 +34,7 @@ function record(
 ): MotivationConflictContextEventHistoryRecord {
     return {
         id,
+        eventId: `event-${id}`,
         characterId,
         eventType,
         eventDescription: `Событие ${eventType}.`,
@@ -67,6 +70,30 @@ assert(
     "Фильтр должен возвращать события указанного типа.",
 );
 console.log("Фильтрация по типу события: OK");
+
+assert(
+    getCharacterMotivationConflictContextEventHistoryByEventId("npc-1", "event-later").length === 1 &&
+    getCharacterMotivationConflictContextEventHistoryByEventId("npc-1", "event-later")[0].id === "later",
+    "Фильтр по ID события должен находить все записи этого события.",
+);
+console.log("Фильтрация по ID события: OK");
+
+assert(
+    getCharacterMotivationConflictContextEventHistoryByFactorId("npc-1", "factor-later").length === 1 &&
+    getCharacterMotivationConflictContextEventHistoryByFactorId("npc-1", "factor-later")[0].id === "later",
+    "Фильтр по ID фактора должен находить все изменения этого фактора.",
+);
+console.log("Фильтрация по ID фактора: OK");
+
+assertThrows(
+    () => getCharacterMotivationConflictContextEventHistoryByEventId("npc-1", ""),
+    "Пустой ID события должен отклоняться.",
+);
+assertThrows(
+    () => getCharacterMotivationConflictContextEventHistoryByFactorId("npc-1", " "),
+    "Пустой ID фактора должен отклоняться.",
+);
+console.log("Валидация фильтров: OK");
 
 assert(
     getCharacterMotivationConflictContextEventHistoryCount("npc-1") === 3 &&
