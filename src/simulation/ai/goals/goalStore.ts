@@ -36,6 +36,37 @@ function validateGoalId(goalId: string): void {
     }
 }
 
+function validateParentGoal(
+    characterGoals: Map<string, GoalState>,
+    goalId: string,
+    parentGoalId: string | undefined,
+): void {
+    if (parentGoalId === undefined) {
+        return;
+    }
+
+    if (parentGoalId === goalId) {
+        throw new Error("Цель не может быть родителем самой себя.");
+    }
+
+    if (!characterGoals.has(parentGoalId)) {
+        throw new Error(
+            `Родительская цель "${parentGoalId}" не найдена у этого персонажа.`,
+        );
+    }
+
+    // Поднимаемся по цепочке родителей, чтобы не допустить цикл.
+    let currentParentId: string | undefined = parentGoalId;
+
+    while (currentParentId !== undefined) {
+        if (currentParentId === goalId) {
+            throw new Error("Связь целей не должна создавать цикл.");
+        }
+
+        currentParentId = characterGoals.get(currentParentId)?.parentGoalId;
+    }
+}
+
 /**
  * Регистрирует цель у персонажа.
  * Повторное использование ID у одного персонажа запрещено,
@@ -54,6 +85,16 @@ export function addCharacterGoal(
         throw new Error(
             `Цель с ID "${goal.id}" уже существует у персонажа "${characterId}".`,
         );
+    }
+
+    if (goal.parentGoalId !== undefined && !characterGoals) {
+        throw new Error(
+            "Сначала необходимо зарегистрировать родительскую цель.",
+        );
+    }
+
+    if (characterGoals) {
+        validateParentGoal(characterGoals, goal.id, goal.parentGoalId);
     }
 
     if (!characterGoals) {
@@ -75,6 +116,25 @@ export function getCharacterGoal(
     const goal = goalsByCharacter.get(characterId)?.get(goalId);
 
     return goal ? { ...goal } : undefined;
+}
+
+/** Возвращает непосредственные подцели указанной цели. */
+export function getCharacterSubgoals(
+    characterId: string,
+    parentGoalId: string,
+): ReadonlyArray<Readonly<GoalState>> {
+    validateCharacterId(characterId);
+    validateGoalId(parentGoalId);
+
+    const characterGoals = goalsByCharacter.get(characterId);
+
+    if (!characterGoals?.has(parentGoalId)) {
+        return [];
+    }
+
+    return [...characterGoals.values()]
+        .filter((goal) => goal.parentGoalId === parentGoalId)
+        .map((goal) => ({ ...goal }));
 }
 
 /** Возвращает все цели персонажа, включая историю. */
@@ -119,6 +179,12 @@ export function updateCharacterGoal(
             "ID обновляемой цели не совпадает с ID записи.",
         );
     }
+
+    validateParentGoal(
+        characterGoals!,
+        goalId,
+        updatedGoal.parentGoalId,
+    );
 
     characterGoals!.set(goalId, { ...updatedGoal });
 }
