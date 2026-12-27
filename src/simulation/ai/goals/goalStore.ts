@@ -1,4 +1,4 @@
-import type { GoalState } from "./goalTypes";
+import type { GoalState, GoalTreeNode } from "./goalTypes";
 
 /**
  * Хранилище целей персонажей.
@@ -136,6 +136,69 @@ export function getCharacterSubgoals(
         .filter((goal) => goal.parentGoalId === parentGoalId)
         .map((goal) => ({ ...goal }));
 }
+
+
+
+/** Возвращает корневые цели персонажа в порядке регистрации. */
+export function getCharacterRootGoals(
+    characterId: string,
+): ReadonlyArray<Readonly<GoalState>> {
+    validateCharacterId(characterId);
+
+    const characterGoals = goalsByCharacter.get(characterId);
+
+    if (!characterGoals) {
+        return [];
+    }
+
+    return [...characterGoals.values()]
+        .filter((goal) => goal.parentGoalId === undefined)
+        .map((goal) => ({ ...goal }));
+}
+
+/**
+ * Строит полное дерево целей персонажа.
+ *
+ * Каждая цель включается ровно один раз; порядок корневых целей
+ * и подцелей соответствует порядку их регистрации.
+ */
+export function getCharacterGoalTree(
+    characterId: string,
+): ReadonlyArray<GoalTreeNode> {
+    validateCharacterId(characterId);
+
+    const characterGoals = goalsByCharacter.get(characterId);
+
+    if (!characterGoals) {
+        return [];
+    }
+
+    const childrenByParent = new Map<string, GoalState[]>();
+
+    for (const goal of characterGoals.values()) {
+        if (goal.parentGoalId === undefined) {
+            continue;
+        }
+
+        const children = childrenByParent.get(goal.parentGoalId) ?? [];
+        children.push(goal);
+        childrenByParent.set(goal.parentGoalId, children);
+    }
+
+    function buildNode(goal: GoalState): GoalTreeNode {
+        const children = childrenByParent.get(goal.id) ?? [];
+
+        return {
+            goal: { ...goal },
+            subgoals: children.map(buildNode),
+        };
+    }
+
+    return [...characterGoals.values()]
+        .filter((goal) => goal.parentGoalId === undefined)
+        .map(buildNode);
+}
+
 
 /** Возвращает все цели персонажа, включая историю. */
 export function getCharacterGoals(
