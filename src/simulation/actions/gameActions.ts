@@ -19,6 +19,7 @@ import {
     applyPhysicalFatigue,
     hasExcessivePhysicalFatigue,
     calculateCookingDuration,
+    calculateDishwashingDuration,
 } from "../character";
 
 import {
@@ -83,6 +84,8 @@ import {
     changeRoomCleanliness,
     getRoomCondition,
     useCleanDish,
+    washDirtyDishes,
+    MAX_DISHES_PER_WASH,
 } from "../world/roomConditions";
 
 /**
@@ -634,6 +637,93 @@ export function cook(recipeId: string): void {
         finishPlayerActivity();
     }
 }
+
+/**
+ * Мытьё посуды на кухне.
+ *
+ * За одно действие моется не более MAX_DISHES_PER_WASH единиц.
+ * Продолжительность зависит от размера партии, энергии
+ * и физиологической усталости персонажа.
+ */
+export function washDishes(): void {
+    const characterLocation = getCharacterLocation("player");
+
+    if (
+        !characterLocation ||
+        !isCharacterAtRoomPurpose("player", "kitchen")
+    ) {
+        addNotification(
+            "Мыть посуду можно только на кухне.",
+            "warning",
+        );
+        return;
+    }
+
+    const locationId = characterLocation.currentLocationId;
+    const roomCondition = getRoomCondition(locationId);
+
+    if (!roomCondition) {
+        addNotification(
+            "Для этой кухни ещё не настроено состояние помещения.",
+            "warning",
+        );
+        return;
+    }
+
+    if (roomCondition.dirtyDishes <= 0) {
+        addNotification(
+            "Грязной посуды нет.",
+            "warning",
+        );
+        return;
+    }
+
+    const quantityToWash = Math.min(
+        roomCondition.dirtyDishes,
+        MAX_DISHES_PER_WASH,
+    );
+
+    const character = getPlayerCharacter();
+
+    const durationMinutes = calculateDishwashingDuration(
+        quantityToWash,
+        character.needs.needs.energy,
+        character.physicalFatigue,
+    );
+
+    const initialEnergy = character.needs.needs.energy;
+
+    changePlayerActivity("cleaning");
+
+    try {
+        // Посуда меняет состояние только после успешного продвижения времени.
+        advancePlayerTimeBy(durationMinutes);
+
+        const updatedRoomCondition = washDirtyDishes(
+            locationId,
+            quantityToWash,
+        );
+
+        const updatedCharacter = getPlayerCharacter();
+        const energySpent = Math.max(
+            0,
+            initialEnergy - updatedCharacter.needs.needs.energy,
+        );
+
+        addNotification(
+            [
+                `Вымыта посуда: ${quantityToWash} ед.`,
+                `Осталось грязной: ${updatedRoomCondition.dirtyDishes} ед.`,
+                `Затрачено времени: ${durationMinutes} мин.`,
+                `Потрачено энергии: ${energySpent.toFixed(2)}.`,
+            ].join(" "),
+            "success",
+        );
+    } finally {
+        finishPlayerActivity();
+    }
+}
+
 
 /**
  * Принятие душа.
