@@ -77,6 +77,10 @@ export function processPersonalityFeatureLifeEvent(
         throw new Error("Не переданы данные обработки жизненного события.");
     }
 
+    if (input.event.status === "retracted") {
+        throw new Error(`Отозванное событие "${input.event.id}" нельзя обрабатывать для изменения психологических особенностей.`);
+    }
+
     const event = createLifeEvent(input.event);
     if (processedEventIds.has(event.id)) {
         return {
