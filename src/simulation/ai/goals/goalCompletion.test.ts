@@ -101,14 +101,15 @@ console.log("Отменённая обязательная подцель не �
 
 const completedNested = changeGoalStatus(nestedRequired, "completed", 4);
 updateCharacterGoal("npc-1", "write-experience", completedNested);
-const completedRequired = changeGoalStatus(required, "completed", 5);
-updateCharacterGoal("npc-1", "prepare-resume", completedRequired);
 
 assert(
     canCompleteGoal("npc-1", "prepare-resume"),
     "После завершения обязательной подцели вложенная цель должна быть доступна.",
 );
 console.log("Завершение обязательной подцели разблокирует родителя: OK");
+
+const completedRequired = changeGoalStatus(required, "completed", 5);
+updateCharacterGoal("npc-1", "prepare-resume", completedRequired);
 
 assert(
     canCompleteGoal("npc-1", "find-job"),
