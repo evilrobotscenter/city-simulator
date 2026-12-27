@@ -201,6 +201,20 @@ export function moveCharacter(
     };
 }
 
+/** Удаляет положение одного персонажа, если оно зарегистрировано. */
+export function unregisterCharacterLocation(
+    characterId: string,
+): void {
+    const index = characterLocations.findIndex(
+        item => item.characterId === characterId,
+    );
+
+    if (index >= 0) {
+        characterLocations.splice(index, 1);
+    }
+}
+
+
 /**
  * Удаляет все зарегистрированные положения персонажей.
  */
