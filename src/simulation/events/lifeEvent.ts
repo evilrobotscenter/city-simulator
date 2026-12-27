@@ -1,3 +1,4 @@
+import { LIFE_EVENT_CATALOG } from "./lifeEventCatalog";
 import type { LifeEventType } from "./lifeEventCatalog";
 
 /**
@@ -157,8 +158,6 @@ export function createLifeEvent(input: LifeEventInput): LifeEvent {
 }
 
 /** Список ID берётся непосредственно из каталога, чтобы типы и runtime-валидация совпадали. */
-import { LIFE_EVENT_CATALOG } from "./lifeEventCatalog";
-
 const LIFE_EVENT_TYPE_IDS: Readonly<Record<string, true>> = Object.freeze(
     Object.fromEntries(
         Object.keys(LIFE_EVENT_CATALOG).map((id) => [id, true]),
