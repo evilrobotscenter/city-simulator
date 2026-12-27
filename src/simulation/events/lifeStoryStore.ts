@@ -114,8 +114,8 @@ function getRequiredStory(storyId: string): LifeStory {
 export function addLifeStory(input: LifeStoryInput): void {
     const story = createLifeStory(input);
 
-    if (storiesById.has(story.id)) {
-        throw new Error(`Жизненная история с ID "${story.id}" уже существует.`);
+    if (storiesById.has(story.id) || lifeStoryIdRedirects.has(story.id)) {
+        throw new Error(`ID жизненной истории "${story.id}" уже используется или зарезервирован перенаправлением.`);
     }
 
     storiesById.set(story.id, story);
