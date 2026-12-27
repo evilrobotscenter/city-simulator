@@ -193,3 +193,113 @@ export function mergeLifeStoriesForLinkingEvent(
         story: getLifeStoryById(primaryStory.id)!,
     };
 }
+
+
+export interface LifeStoryEventIntegrationResult {
+    storyId: string | null;
+    merged: boolean;
+}
+
+/**
+ * Проверяет существующие истории участников нового события и объединяет
+ * подходящие истории отношений, если событие напрямую связывает их.
+ *
+ * Истории других категорий игнорируются. Если событие уже находится
+ * в одной из подходящих историй, возвращается эта история: это защищает
+ * builder от создания дубликата при повторной обработке.
+ */
+export function integrateRelationshipEventWithExistingStories(
+    eventId: string,
+    candidateStoryIds: ReadonlyArray<string>,
+): LifeStoryEventIntegrationResult {
+    const linkingEvent = getRequiredEvent(eventId);
+    const candidateIds = [...new Set(
+        candidateStoryIds.map((id) => resolveLifeStoryId(id)),
+    )];
+
+    const relationshipStories = candidateIds
+        .map((id) => getLifeStoryById(id))
+        .filter((story): story is NonNullable<typeof story> => story !== undefined)
+        .filter((story) => {
+            const events = story.eventIds.map((id) => {
+                const event = getLifeEventById(id);
+                if (!event) {
+                    throw new Error(
+                        `Событие "${id}" из истории "${story.id}" не найдено.`,
+                    );
+                }
+                return event;
+            });
+
+            return events.every((event) =>
+                RELATIONSHIP_EVENT_TYPES.has(event.type),
+            );
+        });
+
+    const existingStory = relationshipStories.find((story) =>
+        story.eventIds.includes(linkingEvent.id),
+    );
+
+    if (existingStory) {
+        return {
+            storyId: resolveLifeStoryId(existingStory.id),
+            merged: false,
+        };
+    }
+
+    let merged = false;
+
+    while (true) {
+        const currentStories = [...new Map(
+            relationshipStories
+                .map((story) => resolveLifeStoryId(story.id))
+                .map((id) => [id, getLifeStoryById(id)] as const)
+                .filter((entry): entry is readonly [string, NonNullable<typeof entry[1]>] =>
+                    entry[1] !== undefined,
+                ),
+        ).values()];
+
+        let mergeOccurred = false;
+
+        for (let firstIndex = 0; firstIndex < currentStories.length; firstIndex += 1) {
+            for (
+                let secondIndex = firstIndex + 1;
+                secondIndex < currentStories.length;
+                secondIndex += 1
+            ) {
+                const first = currentStories[firstIndex];
+                const second = currentStories[secondIndex];
+
+                if (!hasDirectLink(linkingEvent, first, second)) {
+                    continue;
+                }
+
+                mergeLifeStoriesForLinkingEvent(
+                    linkingEvent.id,
+                    first.id,
+                    second.id,
+                );
+                merged = true;
+                mergeOccurred = true;
+                break;
+            }
+
+            if (mergeOccurred) break;
+        }
+
+        if (!mergeOccurred) break;
+    }
+
+    if (!merged) {
+        return { storyId: null, merged: false };
+    }
+
+    const finalStory = candidateIds
+        .map((id) => getLifeStoryById(id))
+        .find((story) => story?.eventIds.includes(linkingEvent.id));
+
+    return {
+        storyId: finalStory ? resolveLifeStoryId(finalStory.id) : null,
+        merged: true,
+    };
+}
