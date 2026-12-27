@@ -7,6 +7,7 @@ import type {
 } from "./types";
 
 import {
+    DEFAULT_DIRTY_DISHES,
     DEFAULT_ROOM_CLEANLINESS,
     MAX_ROOM_CLEANLINESS,
     MIN_ROOM_CLEANLINESS,
@@ -26,9 +27,17 @@ function validateCleanliness(cleanliness: number): void {
     }
 }
 
+function validateDirtyDishesChange(change: number): void {
+    if (!Number.isSafeInteger(change)) {
+        throw new Error(
+            "Изменение количества грязной посуды должно быть целым безопасным числом.",
+        );
+    }
+}
+
 /**
  * Создаёт состояние чистоты для существующего помещения.
- * Повторная регистрация запрещена, чтобы случайно не сбросить загрязнение.
+ * Повторная регистрация запрещена, чтобы случайно не сбросить состояние.
  */
 export function registerRoomCondition(
     locationId: string,
@@ -38,7 +47,7 @@ export function registerRoomCondition(
 
     if (!location || location.type !== "room") {
         throw new Error(
-            "Состояние чистоты можно зарегистрировать только для существующего помещения.",
+            "Состояние помещения можно зарегистрировать только для существующего помещения.",
         );
     }
 
@@ -53,10 +62,11 @@ export function registerRoomCondition(
     roomConditions.set(locationId, {
         locationId,
         cleanliness: Math.round(cleanliness * 100) / 100,
+        dirtyDishes: DEFAULT_DIRTY_DISHES,
     });
 }
 
-/** Возвращает копию состояния чистоты помещения. */
+/** Возвращает копию состояния помещения. */
 export function getRoomCondition(
     locationId: string,
 ): RoomCondition | undefined {
@@ -97,8 +107,37 @@ export function changeRoomCleanliness(
     );
 
     const updatedCondition: RoomCondition = {
-        locationId,
+        ...condition,
         cleanliness: Math.round(cleanliness * 100) / 100,
+    };
+
+    roomConditions.set(locationId, updatedCondition);
+
+    return { ...updatedCondition };
+}
+
+/**
+ * Изменяет количество грязной посуды в помещении.
+ * Положительное значение добавляет посуду, отрицательное — убирает.
+ * Количество не может стать отрицательным.
+ */
+export function changeRoomDirtyDishes(
+    locationId: string,
+    change: number,
+): RoomCondition {
+    validateDirtyDishesChange(change);
+
+    const condition = roomConditions.get(locationId);
+
+    if (!condition) {
+        throw new Error(
+            `Состояние помещения "${locationId}" не зарегистрировано.`,
+        );
+    }
+
+    const updatedCondition: RoomCondition = {
+        ...condition,
+        dirtyDishes: Math.max(0, condition.dirtyDishes + change),
     };
 
     roomConditions.set(locationId, updatedCondition);
