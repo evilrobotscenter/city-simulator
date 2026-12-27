@@ -6,6 +6,7 @@ import {
 /** Снимок одного изменения обстоятельств, вызванного игровым событием. */
 export interface MotivationConflictContextEventHistoryRecord {
     id: string;
+    eventId: string;
     characterId: string;
     eventType: string;
     eventDescription: string;
@@ -27,6 +28,7 @@ export function createMotivationConflictContextEventHistoryRecord(
 
     const requiredStrings: Array<[string, unknown]> = [
         ["ID записи", input.id],
+        ["ID игрового события", input.eventId],
         ["ID персонажа", input.characterId],
         ["Тип события", input.eventType],
         ["Описание события", input.eventDescription],
@@ -84,6 +86,7 @@ export function createMotivationConflictContextEventHistoryRecord(
 
     return {
         id: input.id.trim(),
+        eventId: input.eventId.trim(),
         characterId: input.characterId.trim(),
         eventType: input.eventType.trim(),
         eventDescription: input.eventDescription.trim(),
