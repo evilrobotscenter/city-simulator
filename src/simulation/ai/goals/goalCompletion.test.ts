@@ -130,7 +130,13 @@ assert(
     !canCompleteGoal("npc-1", "missing-goal"),
     "Для отсутствующей цели должно возвращаться false.",
 );
-console.log("Изоляция персонажей и обработка отсутствующей цели: OK");
+const abandonedRoot = changeGoalStatus(cancelledRoot, "abandoned", 6);
+updateCharacterGoal("npc-1", "move-city", abandonedRoot);
+assert(
+    !canCompleteGoal("npc-1", "move-city"),
+    "Отменённую цель нельзя снова завершить.",
+);
+console.log("Изоляция персонажей, отсутствующие и конечные цели: OK");
 
 resetGoalStore();
 console.log("=== ВСЕ ТЕСТЫ ПРОЙДЕНЫ ===");
