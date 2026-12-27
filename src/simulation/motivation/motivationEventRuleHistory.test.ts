@@ -53,8 +53,8 @@ assert(result.record?.characterId === "npc-history-1", "Запись должн�
 assert(result.record?.motivationId === "romanticPartnership", "Запись должна ссылаться на нужную мотивацию.");
 assert(result.record?.previous.importance === 35, "Запись должна хранить предыдущее значение.");
 assert(result.record?.current.importance === 60, "Запись должна хранить новое значение.");
-assert(result.record?.reason.includes("serious_relationship_started"), "Причина должна содержать тип события.");
-assert(result.record?.reason.includes("начал серьёзные отношения"), "Причина должна содержать описание события.");
+assert(result.record !== null && result.record.reason.includes("serious_relationship_started"), "Причина должна содержать тип события.");
+assert(result.record !== null && result.record.reason.includes("начал серьёзные отношения"), "Причина должна содержать описание события.");
 assert(result.record?.occurredAtMinute === 1200, "Запись должна хранить игровое время.");
 assert(profile.motivations.romanticPartnership.importance === 35, "Исходный профиль не должен измениться.");
 console.log("Изменение профиля и создание подробной записи: OK");
