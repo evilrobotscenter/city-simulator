@@ -107,8 +107,88 @@ expectError(
 
 console.log("Защита от повторной регистрации: OK");
 
+// Регистрация не должна сохранять ссылку на переданный вызывающим кодом объект.
+npc.name = "Подменённое имя";
+npc.needs.needs.hunger = 0;
+npc.inventory.items.push({
+    itemId: "external-item",
+    quantity: 1,
+});
+
+const registeredNpc = getCharacter("npc_test_1");
+
+assert(
+    registeredNpc?.name === "Тестовый NPC" &&
+    registeredNpc.needs.needs.hunger === 85 &&
+    registeredNpc.inventory.items.length === 0,
+    "Изменение исходного объекта после регистрации не должно менять хранилище.",
+);
+
+console.log("Изоляция входного объекта при регистрации: OK");
+
+// Геттер должен возвращать независимую копию, включая вложенные объекты и массивы.
+const exposedNpc = getCharacter("npc_test_1");
+
+assert(exposedNpc !== undefined, "Снимок NPC должен существовать.");
+
+exposedNpc.needs.needs.hunger = 1;
+exposedNpc.inventory.items.push({
+    itemId: "injected-item",
+    quantity: 1,
+});
+exposedNpc.health.injuries.push({
+    id: "injected-injury",
+    name: "Поддельная травма",
+    description: "Изменение через внешнюю ссылку.",
+    severity: "minor",
+    damage: 1,
+    bleeding: false,
+    pain: 0,
+    occurredAt: 0,
+    requiresTreatment: false,
+    recoveryProgress: 0,
+});
+
+const npcAfterGetterMutation = getCharacter("npc_test_1");
+
+assert(
+    npcAfterGetterMutation?.needs.needs.hunger === 85 &&
+    npcAfterGetterMutation.inventory.items.length === 0 &&
+    npcAfterGetterMutation.health.injuries.length === 0,
+    "Изменение вложенных данных полученного снимка не должно менять хранилище.",
+);
+
+console.log("Защита вложенных данных при чтении: OK");
+
+// Список персонажей также должен состоять из независимых снимков.
+const allCharacters = getAllCharacters();
+const npcFromList = allCharacters.find(
+    (character) => character.id === "npc_test_1",
+);
+
+assert(npcFromList !== undefined, "NPC должен находиться в общем списке.");
+
+npcFromList.body.weightKg = 999;
+npcFromList.inventory.items.push({
+    itemId: "list-injected-item",
+    quantity: 1,
+});
+
+assert(
+    getCharacter("npc_test_1")?.body.weightKg === 58 &&
+    getCharacter("npc_test_1")?.inventory.items.length === 0,
+    "Изменение элемента общего списка не должно менять хранилище.",
+);
+
+console.log("Защита снимков общего списка: OK");
+
+// Обновление сохраняет копию и не оставляет внешних ссылок на вложенные данные.
+const currentNpc = getCharacter("npc_test_1");
+
+assert(currentNpc !== undefined, "Перед обновлением NPC должен существовать.");
+
 const updatedNpc = {
-    ...npc,
+    ...currentNpc,
     name: "Обновлённый NPC",
 };
 
@@ -119,12 +199,20 @@ assert(
     "Состояние NPC должно обновляться по его ID.",
 );
 
+updatedNpc.needs.needs.thirst = 0;
+
+assert(
+    getCharacter("npc_test_1")?.needs.needs.thirst === 90,
+    "Изменение объекта после обновления не должно менять хранилище.",
+);
+
 assert(
     getPlayerCharacter().name === player.name,
     "Обновление NPC не должно менять игрока.",
 );
 
 console.log("Независимое обновление состояния: OK");
+console.log("Изоляция входного объекта при обновлении: OK");
 
 expectError(
     () => updateCharacter("missing_npc", npc),
