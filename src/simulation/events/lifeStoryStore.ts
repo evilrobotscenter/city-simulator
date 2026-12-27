@@ -375,6 +375,58 @@ export function applyLifeStoryMerge(
     lifeStoryIdRedirects.set(secondaryId, primaryId);
 }
 
+/**
+ * Удаляет все автоматические истории и выполняет переданную перестройку.
+ *
+ * Перед изменениями сохраняется снимок историй и перенаправлений. Если
+ * перестройка завершится ошибкой, хранилище полностью восстанавливается.
+ * Ручные и сюжетные истории, а также их перенаправления сохраняются.
+ */
+export function replaceAutomaticLifeStories<T>(
+    rebuild: () => T,
+): { removedCount: number; result: T } {
+    if (typeof rebuild !== "function") {
+        throw new Error("Для перестройки автоматических историй нужна функция.");
+    }
+
+    const storiesSnapshot = new Map(
+        [...storiesById.entries()].map(([id, story]) => [
+            id,
+            copyLifeStory(story),
+        ]),
+    );
+    const redirectsSnapshot = new Map(lifeStoryIdRedirects);
+
+    const automaticStoryIds = [...storiesById.values()]
+        .filter((story) => story.origin === "automatic")
+        .map((story) => story.id);
+
+    try {
+        for (const storyId of automaticStoryIds) {
+            removeLifeStory(storyId);
+        }
+
+        const result = rebuild();
+
+        return {
+            removedCount: automaticStoryIds.length,
+            result,
+        };
+    } catch (error) {
+        storiesById.clear();
+        for (const [id, story] of storiesSnapshot) {
+            storiesById.set(id, copyLifeStory(story));
+        }
+
+        lifeStoryIdRedirects.clear();
+        for (const [oldId, targetId] of redirectsSnapshot) {
+            lifeStoryIdRedirects.set(oldId, targetId);
+        }
+
+        throw error;
+    }
+}
+
 /** Очищает хранилище; предназначено для тестов и сброса симуляции. */
 export function resetLifeStoryStore(): void {
     storiesById.clear();
