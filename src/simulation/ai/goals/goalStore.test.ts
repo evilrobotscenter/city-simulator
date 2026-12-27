@@ -160,7 +160,7 @@ updateCharacterGoal("npc-1", "find-job", completedGoal);
 
 assert(
     getCharacterGoal("npc-1", "find-job")?.status === "completed" &&
-    getCharacterGoals("npc-1").length === 2,
+    getCharacterGoals("npc-1").length === 4,
     "Завершённая цель должна оставаться в истории.",
 );
 console.log("Сохранение завершённой цели в истории: OK");
