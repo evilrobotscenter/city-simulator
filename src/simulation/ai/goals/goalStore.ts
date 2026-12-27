@@ -262,6 +262,30 @@ export function getCharacterGoals(
 }
 
 /**
+ * Возвращает все активные цели персонажа, включая подцели,
+ * по убыванию приоритета. При равном приоритете сохраняется
+ * порядок регистрации целей.
+ *
+ * Приостановленные и исторические цели не включаются.
+ */
+export function getActiveCharacterGoals(
+    characterId: string,
+): ReadonlyArray<Readonly<GoalState>> {
+    validateCharacterId(characterId);
+
+    const characterGoals = goalsByCharacter.get(characterId);
+
+    if (!characterGoals) {
+        return [];
+    }
+
+    return [...characterGoals.values()]
+        .filter((goal) => goal.status === "active")
+        .sort((a, b) => b.priority - a.priority)
+        .map((goal) => ({ ...goal }));
+}
+
+/**
  * Заменяет состояние существующей цели.
  * ID цели менять нельзя. История не удаляется при смене статуса.
  */
