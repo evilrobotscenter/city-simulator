@@ -21,6 +21,12 @@ function assert(
 function runTests(): void {
     const character = getPlayerCharacter();
     const location = getCharacterLocation("player");
+    const initialLocationCount = getAllLocations().length;
+
+    assert(
+        initialLocationCount > 0,
+        "Начальный мир должен содержать локации",
+    );
 
     assert(
         character.id === "player",
@@ -53,8 +59,8 @@ function runTests(): void {
     );
 
     assert(
-        getAllLocations().length === 1,
-        "Отсутствие повторной регистрации локации",
+        getAllLocations().length === initialLocationCount,
+        "Сброс персонажа не должен повторно регистрировать локации",
     );
 
     console.log("=== ТЕСТЫ ИНТЕГРАЦИИ ПЕРСОНАЖА И МИРА ===");
