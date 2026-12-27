@@ -15,6 +15,12 @@ function validateCharacterId(characterId: string): void {
     }
 }
 
+function validateFilterId(value: string, label: string): void {
+    if (typeof value !== "string" || !value.trim()) {
+        throw new Error(`${label} должен быть непустой строкой.`);
+    }
+}
+
 function copyRecord(
     record: MotivationConflictContextEventHistoryRecord,
 ): MotivationConflictContextEventHistoryRecord {
@@ -72,13 +78,34 @@ export function getCharacterMotivationConflictContextEventHistoryByType(
     eventType: string,
 ): ReadonlyArray<Readonly<MotivationConflictContextEventHistoryRecord>> {
     validateCharacterId(characterId);
-
-    if (typeof eventType !== "string" || !eventType.trim()) {
-        throw new Error("Для фильтрации истории нужно указать тип события.");
-    }
+    validateFilterId(eventType, "Тип события");
 
     return getCharacterMotivationConflictContextEventHistory(characterId)
-        .filter((record) => record.eventType === eventType);
+        .filter((record) => record.eventType === eventType.trim());
+}
+
+/** Возвращает все изменения, вызванные конкретным игровым событием. */
+export function getCharacterMotivationConflictContextEventHistoryByEventId(
+    characterId: string,
+    eventId: string,
+): ReadonlyArray<Readonly<MotivationConflictContextEventHistoryRecord>> {
+    validateCharacterId(characterId);
+    validateFilterId(eventId, "ID игрового события");
+
+    return getCharacterMotivationConflictContextEventHistory(characterId)
+        .filter((record) => record.eventId === eventId.trim());
+}
+
+/** Возвращает все изменения конкретного контекстного фактора. */
+export function getCharacterMotivationConflictContextEventHistoryByFactorId(
+    characterId: string,
+    factorId: string,
+): ReadonlyArray<Readonly<MotivationConflictContextEventHistoryRecord>> {
+    validateCharacterId(characterId);
+    validateFilterId(factorId, "ID фактора");
+
+    return getCharacterMotivationConflictContextEventHistory(characterId)
+        .filter((record) => record.factorId === factorId.trim());
 }
 
 /** Возвращает число записей истории персонажа. */
