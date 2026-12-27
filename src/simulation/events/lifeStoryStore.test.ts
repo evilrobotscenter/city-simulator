@@ -165,6 +165,14 @@ function runTests(): void {
         () => registerLifeStoryIdRedirect("redirect-missing", "missing-target"),
         "Перенаправление на несуществующую историю должно отклоняться.",
     );
+    assert(
+        removeLifeStory("redirect-target"),
+        "Целевая история должна удаляться после проверки перенаправления.",
+    );
+    assert(
+        resolveLifeStoryId("redirect-source") === "redirect-source",
+        "Удаление целевой истории должно очищать ведущие к ней перенаправления.",
+    );
     console.log("Перенаправление устаревших ID: OK");
 
     const copy = getLifeStoryById("story-1");
