@@ -68,6 +68,11 @@ function getRelationshipEvents(story: Readonly<LifeStory>): ReadonlyArray<Readon
                 `Событие "${eventId}" из истории "${story.id}" не найдено.`,
             );
         }
+        if (event.status === "retracted") {
+            throw new Error(
+                `Отозванное событие "${eventId}" нельзя использовать при объединении историй.`,
+            );
+        }
 
         if (!RELATIONSHIP_EVENT_TYPES.has(event.type)) {
             throw new Error(
@@ -243,6 +248,11 @@ export function integrateRelationshipEventWithExistingStories(
                 if (!event) {
                     throw new Error(
                         `Событие "${id}" из истории "${story.id}" не найдено.`,
+                    );
+                }
+                if (event.status === "retracted") {
+                    throw new Error(
+                        `Отозванное событие "${id}" нельзя использовать при объединении историй.`,
                     );
                 }
                 return event;
