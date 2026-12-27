@@ -35,6 +35,7 @@ import {
 } from "../world/movement";
 
 import {
+    changeRoomDirtyDishes,
     getRoomCondition,
     registerRoomCondition,
 } from "../world/roomConditions";
@@ -247,6 +248,9 @@ function testCookingAtKitchen(): void {
     const initialCleanliness =
         getRoomCondition("test_kitchen")?.cleanliness;
 
+    const initialCleanDishes =
+        getRoomCondition("test_kitchen")?.cleanDishes;
+
     const initialDirtyDishes =
         getRoomCondition("test_kitchen")?.dirtyDishes;
 
@@ -279,6 +283,12 @@ function testCookingAtKitchen(): void {
     );
 
     assert(
+        initialCleanDishes !== undefined &&
+        getRoomCondition("test_kitchen")?.cleanDishes === initialCleanDishes - 1,
+        "После приготовления количество чистой посуды должно уменьшиться на одну единицу.",
+    );
+
+    assert(
         initialDirtyDishes !== undefined &&
         getRoomCondition("test_kitchen")?.dirtyDishes === initialDirtyDishes + 1,
         "После приготовления должна появиться одна единица грязной посуды.",
@@ -294,6 +304,7 @@ function testCookingAtKitchen(): void {
     console.log("Получение яичницы: OK");
     console.log("Продвижение времени: OK");
     console.log("Загрязнение кухни после готовки: OK");
+    console.log("Использование одной чистой единицы посуды: OK");
     console.log("Появление грязной посуды после готовки: OK");
 }
 
@@ -347,6 +358,69 @@ function testMissingIngredients(): void {
 }
 
 
+function testCookingWithoutCleanDishes(): void {
+    console.log("\n--- Отказ при отсутствии чистой посуды ---");
+
+    resetTestState();
+    registerTestKitchen();
+
+    const roomCondition = getRoomCondition("test_kitchen");
+
+    assert(
+        roomCondition !== undefined,
+        "Состояние тестовой кухни должно существовать.",
+    );
+
+    changeRoomDirtyDishes(
+        "test_kitchen",
+        roomCondition.cleanDishes,
+    );
+
+    let character = getPlayerCharacter();
+
+    const inventory = addItem(
+        character.inventory,
+        "eggs",
+        2,
+    );
+
+    updatePlayerCharacter({
+        ...character,
+        inventory,
+    });
+
+    const initialTime =
+        getGameTimeState().clock.totalMinutes;
+
+    cook("fried_eggs");
+
+    character = getPlayerCharacter();
+
+    assert(
+        getRoomCondition("test_kitchen")?.cleanDishes === 0,
+        "На кухне не должно остаться чистой посуды.",
+    );
+
+    assert(
+        getItemQuantity(character.inventory, "eggs") === 2,
+        "Без чистой посуды ингредиенты не должны расходоваться.",
+    );
+
+    assert(
+        getItemQuantity(character.inventory, "fried_eggs") === 0,
+        "Без чистой посуды блюдо не должно появляться.",
+    );
+
+    assert(
+        getGameTimeState().clock.totalMinutes === initialTime,
+        "Без чистой посуды игровое время не должно продвигаться.",
+    );
+
+    console.log("Отказ при отсутствии чистой посуды: OK");
+    console.log("Сохранение ингредиентов и времени: OK");
+}
+
+
 function runCookingActionTests(): void {
     console.log("=== ИНТЕГРАЦИОННЫЕ ТЕСТЫ ГОТОВКИ ===");
 
@@ -354,6 +428,7 @@ function runCookingActionTests(): void {
     testKitchenRequired();
     testCookingAtKitchen();
     testMissingIngredients();
+    testCookingWithoutCleanDishes();
 
     console.log("\n=== ВСЕ ТЕСТЫ ПРОЙДЕНЫ ===");
 }
