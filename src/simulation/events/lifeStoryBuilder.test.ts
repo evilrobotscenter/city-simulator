@@ -98,6 +98,21 @@ function runTests(): void {
     }
     assert(missingRejected, "Неизвестное событие должно отклоняться.");
 
+    addLifeEvent(makeEvent({
+        id: "retracted-event",
+        type: "got_job",
+        participantIds: ["alice"],
+        occurredAtMinute: 250,
+    }));
+    retractLifeEvent("retracted-event", "Тестовое событие отозвано.", 260);
+    let retractedRejected = false;
+    try {
+        buildLifeStoriesForEvent("retracted-event");
+    } catch {
+        retractedRejected = true;
+    }
+    assert(retractedRejected, "Отозванное событие нельзя включать в автоматически построенную историю.");
+
     let invalidRejected = false;
     try {
         buildLifeStoriesForEvent(" ");
