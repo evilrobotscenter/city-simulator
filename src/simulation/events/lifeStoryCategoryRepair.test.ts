@@ -1,5 +1,5 @@
 import type { LifeEventInput } from "./lifeEvent";
-import { addLifeEvent, getAllLifeEvents, resetLifeEventStore } from "./lifeEventStore";
+import { addLifeEvent, resetLifeEventStore } from "./lifeEventStore";
 import {
     addLifeStory,
     getAllLifeStories,
