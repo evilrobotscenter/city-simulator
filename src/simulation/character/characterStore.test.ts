@@ -29,7 +29,7 @@ import {
 function assert(
     condition: boolean,
     message: string,
-): void {
+): asserts condition {
     if (!condition) {
         throw new Error(`ТЕСТ НЕ ПРОЙДЕН: ${message}`);
     }
