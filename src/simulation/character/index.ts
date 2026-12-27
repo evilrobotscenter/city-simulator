@@ -8,6 +8,7 @@ export * from "./loadCalculations";
 export * from "./activityTypes";
 export * from "./activityCalculations";
 export * from "./activitySimulation";
+export * from "./characterTimeSimulation";
 export * from "./activityState";
 
 export * from "./bodyTypes";
