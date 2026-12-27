@@ -36,7 +36,7 @@ function makeRule(
         importanceDelta,
         activationEffect,
         description: `Правило ${id}.`,
-    } as const;
+    };
 }
 
 console.log("=== ТЕСТЫ ПРАВИЛ ВЛИЯНИЯ ЖИЗНЕННЫХ СОБЫТИЙ ===");
