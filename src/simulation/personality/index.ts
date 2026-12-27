@@ -10,6 +10,7 @@ export * from "./personalityFeatureGeneration";
 export * from "./personalityFeatureEventRules";
 export * from "./defaultPersonalityFeatureEventRules";
 export * from "./personalityFeatureEventRuleApplication";
+export * from "./personalityFeatureEventContext";
 export * from "./personalityFeatureHistory";
 export * from "./personalityFeatureChanges";
 export * from "./personalityFeatureHistoryStore";
