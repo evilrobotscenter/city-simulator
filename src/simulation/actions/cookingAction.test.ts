@@ -366,10 +366,11 @@ function testCookingWithoutCleanDishes(): void {
 
     const roomCondition = getRoomCondition("test_kitchen");
 
-    assert(
-        roomCondition !== undefined,
-        "Состояние тестовой кухни должно существовать.",
-    );
+    if (!roomCondition) {
+        throw new Error(
+            "ТЕСТ НЕ ПРОЙДЕН: состояние тестовой кухни должно существовать.",
+        );
+    }
 
     changeRoomDirtyDishes(
         "test_kitchen",
