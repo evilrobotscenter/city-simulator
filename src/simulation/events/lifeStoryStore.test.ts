@@ -10,6 +10,8 @@ import {
     removeLifeEventFromStory,
     removeLifeStoryParticipant,
     removeLifeStory,
+    resolveLifeStoryId,
+    registerLifeStoryIdRedirect,
     resetLifeStoryStore,
 } from "./lifeStoryStore";
 import { addLifeEvent, getLifeEventById, resetLifeEventStore } from "./lifeEventStore";
@@ -128,6 +130,43 @@ function runTests(): void {
     );
     console.log("Защита от дублирующихся ID: OK");
 
+    addLifeStory(makeStory({
+        id: "redirect-source",
+        title: "Исходная история",
+        eventIds: ["event-source"],
+    }));
+    addLifeStory(makeStory({
+        id: "redirect-target",
+        title: "Основная история",
+        eventIds: ["event-target"],
+    }));
+    assert(
+        removeLifeStory("redirect-source"),
+        "Перед перенаправлением исходная история должна быть удалена после переноса её данных.",
+    );
+    registerLifeStoryIdRedirect("redirect-source", "redirect-target");
+    assert(
+        resolveLifeStoryId("redirect-source") === "redirect-target",
+        "Устаревший ID должен разрешаться в актуальный ID.",
+    );
+    assert(
+        getLifeStoryById("redirect-source")?.id === "redirect-target",
+        "Поиск по устаревшему ID должен возвращать основную историю.",
+    );
+    assertThrows(
+        () => registerLifeStoryIdRedirect("redirect-source", "story-1"),
+        "Повторная регистрация одного устаревшего ID должна отклоняться.",
+    );
+    assertThrows(
+        () => registerLifeStoryIdRedirect("redirect-cycle", "redirect-cycle"),
+        "Перенаправление ID на самого себя должно отклоняться.",
+    );
+    assertThrows(
+        () => registerLifeStoryIdRedirect("redirect-missing", "missing-target"),
+        "Перенаправление на несуществующую историю должно отклоняться.",
+    );
+    console.log("Перенаправление устаревших ID: OK");
+
     const copy = getLifeStoryById("story-1");
     assert(copy !== undefined, "Копия истории должна существовать.");
     (copy.participantIds as string[]).push("intruder");
@@ -170,6 +209,10 @@ function runTests(): void {
     console.log("Удаление истории: OK");
 
     resetLifeStoryStore();
+    assert(
+        resolveLifeStoryId("redirect-source") === "redirect-source",
+        "Сброс должен очищать также перенаправления ID.",
+    );
     assert(
         getLifeStoryCount() === 0,
         "Сброс должен очистить хранилище.",
