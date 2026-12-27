@@ -124,9 +124,13 @@ function runTests(): void {
             replacement.eventsThatMergedStories === 1,
         "Полная перестройка должна удалить старые автоматические истории и создать их заново.",
     );
+    const rebuiltThroughOldId = getLifeStoryById(
+        "auto:relationships:alice|carol",
+    );
     assert(
-        getLifeStoryById("auto:relationships:alice|carol") === undefined,
-        "Устаревший ID удалённой автоматической истории не должен сохраняться.",
+        rebuiltThroughOldId?.participantIds.join(",") === "alice,bob,carol" &&
+            rebuiltThroughOldId.eventIds.join(",") === "meet-ab,meet-ac,link-bc",
+        "Старый ID должен вести к заново собранной объединённой истории, а не к прежнему объекту.",
     );
     assert(
         getLifeStoryById("manual-alice")?.origin === "manual" &&
