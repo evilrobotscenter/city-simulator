@@ -157,6 +157,14 @@ function runTests(): void {
         "Поиск по устаревшему ID должен возвращать основную историю.",
     );
     assertThrows(
+        () => addLifeStory(makeStory({
+            id: "redirect-source",
+            title: "Конфликтующая новая история",
+            origin: "automatic",
+        })),
+        "Зарезервированный перенаправлением ID нельзя повторно использовать для новой истории.",
+    );
+    assertThrows(
         () => registerLifeStoryIdRedirect("redirect-source", "story-1"),
         "Повторная регистрация одного устаревшего ID должна отклоняться.",
     );
