@@ -1,6 +1,9 @@
 import { addLifeEvent, resetLifeEventStore } from "./lifeEventStore";
 import { addLifeStory, registerLifeStoryIdRedirect, removeLifeStory, resetLifeStoryStore } from "./lifeStoryStore";
-import { inspectLifeStoryIntegrity } from "./lifeStoryIntegrity";
+import {
+    inspectLifeStoryIntegrity,
+    formatLifeStoryIntegrityReport,
+} from "./lifeStoryIntegrity";
 
 function assert(condition: unknown, message: string): asserts condition {
     if (!condition) throw new Error(`ТЕСТ НЕ ПРОЙДЕН: ${message}`);
@@ -66,6 +69,15 @@ function runTests(): void {
     assert(report.issues.some((issue) => issue.code === "participant_without_events"), "Должен находиться участник без связанных событий.");
     assert(!report.isValid, "Отчёт с ошибками должен иметь isValid=false.");
 
+    const formatted = formatLifeStoryIntegrityReport(report);
+    assert(formatted.includes("=== ПРОВЕРКА ЖИЗНЕННЫХ ИСТОРИЙ ==="), "Текстовый отчёт должен содержать заголовок.");
+    assert(formatted.includes("Проверено историй: 4"), "Текстовый отчёт должен показывать количество историй.");
+    assert(formatted.includes("ОШИБКИ:"), "Текстовый отчёт должен показывать количество ошибок.");
+    assert(formatted.includes("[ОШИБКА]"), "Текстовый отчёт должен перечислять ошибки.");
+    assert(formatted.includes("[ПРЕДУПРЕЖДЕНИЕ]"), "Текстовый отчёт должен перечислять предупреждения.");
+    assert(formatted.includes("Результат: обнаружены ошибки целостности."), "Текстовый отчёт должен показывать итог.");
+    console.log("Формирование текстового отчёта: OK");
+
     // Перенаправление на существующую историю считается корректным.
     addLifeStory({
         id: "redirect-target",
@@ -97,6 +109,7 @@ function runTests(): void {
     console.log("Проверка хронологии: OK");
     console.log("Проверка участников без связанных событий: OK");
     console.log("Проверка перенаправлений ID: OK");
+    console.log("Формирование текстового отчёта: OK");
     console.log("Диагностика не изменяет хранилища: OK");
     console.log("=== ВСЕ ТЕСТЫ ПРОЙДЕНЫ ===");
 }
