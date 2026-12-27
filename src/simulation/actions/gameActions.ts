@@ -81,6 +81,7 @@ import {
 
 import {
     changeRoomCleanliness,
+    changeRoomDirtyDishes,
     getRoomCondition,
 } from "../world/roomConditions";
 
@@ -485,6 +486,9 @@ export function clean(
 /** Сколько пунктов чистоты теряет кухня после приготовления одного блюда. */
 const COOKING_CLEANLINESS_LOSS = 2;
 
+/** Сколько единиц грязной посуды появляется после приготовления блюда. */
+const COOKING_DIRTY_DISHES_GAIN = 1;
+
 
 /**
  * Приготовление блюда по рецепту.
@@ -567,6 +571,12 @@ export function cook(recipeId: string): void {
                 changeRoomCleanliness(
                     characterLocation.currentLocationId,
                     -COOKING_CLEANLINESS_LOSS,
+                );
+
+                // Использованная кухонная посуда ожидает отдельного мытья.
+                changeRoomDirtyDishes(
+                    characterLocation.currentLocationId,
+                    COOKING_DIRTY_DISHES_GAIN,
                 );
             }
         }
