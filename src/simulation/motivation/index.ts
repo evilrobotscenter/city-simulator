@@ -15,3 +15,6 @@ export * from "./motivationConflictContextStore";
 export * from "./characterMotivationConflictEvaluation";
 export * from "./motivationConflictContextEventRules";
 export * from "./motivationConflictContextEventApplication";
+export * from "./motivationConflictContextEventHistory";
+export * from "./motivationConflictContextEventHistoryStore";
+export * from "./motivationConflictContextEventHistoryApplication";
