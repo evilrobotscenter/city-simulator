@@ -9,3 +9,6 @@ export * from "./personalityFeatureRelations";
 export * from "./personalityFeatureGeneration";
 export * from "./personalityFeatureEventRules";
 export * from "./personalityFeatureEventRuleApplication";
+export * from "./personalityFeatureHistory";
+export * from "./personalityFeatureChanges";
+export * from "./personalityFeatureHistoryStore";
