@@ -1,5 +1,5 @@
 import {
-    calculateUtilityScore,
+    calculateUtilityBreakdown,
 } from "./utilityCalculations";
 
 import type {
@@ -11,6 +11,7 @@ import type {
 /**
  * Оценивает кандидатов и выбирает действие с максимальной полезностью.
  *
+ * Для каждого кандидата сохраняется подробная расшифровка оценки.
  * При равных оценках побеждает кандидат, который раньше указан
  * во входном массиве. Это обеспечивает предсказуемый результат.
  *
@@ -42,9 +43,11 @@ export function chooseBestAction(
 
         usedIds.add(candidate.id);
 
+        const breakdown = calculateUtilityBreakdown(candidate.factors);
+
         evaluated.push({
             id: candidate.id,
-            score: calculateUtilityScore(candidate.factors),
+            ...breakdown,
         });
     }
 
