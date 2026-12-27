@@ -1,0 +1,47 @@
+/**
+ * Временной горизонт жизненной цели NPC.
+ */
+export type GoalHorizon =
+    | "short_term"
+    | "medium_term"
+    | "long_term";
+
+/**
+ * Состояние жизненного цикла цели.
+ */
+export type GoalStatus =
+    | "active"
+    | "paused"
+    | "completed"
+    | "abandoned";
+
+/**
+ * Состояние одной цели персонажа.
+ *
+ * Время измеряется в игровых минутах от начала симуляции.
+ */
+export interface GoalState {
+    id: string;
+    description: string;
+    horizon: GoalHorizon;
+    priority: number;
+    progress: number;
+    status: GoalStatus;
+    createdAtMinute: number;
+    updatedAtMinute: number;
+    deadlineMinute?: number;
+}
+
+/**
+ * Данные, необходимые для создания новой цели.
+ *
+ * Новая цель всегда создаётся активной с нулевым прогрессом.
+ */
+export interface CreateGoalInput {
+    id: string;
+    description: string;
+    horizon: GoalHorizon;
+    priority: number;
+    createdAtMinute: number;
+    deadlineMinute?: number;
+}
