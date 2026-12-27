@@ -386,11 +386,20 @@ export function applyLifeStoryMerge(
     if (!primary || !secondary) {
         throw new Error("Обе истории должны существовать перед объединением.");
     }
+    if (primary.status === "archived" || secondary.status === "archived") {
+        throw new Error("Архивные истории нельзя объединять.");
+    }
+    if (primary.origin !== secondary.origin) {
+        throw new Error("Нельзя объединять истории разного происхождения.");
+    }
 
     const mergedStory = createLifeStory(mergedStoryInput);
 
     if (mergedStory.id !== primaryId) {
         throw new Error("Итоговая история должна сохранить ID основной истории.");
+    }
+    if (mergedStory.origin !== primary.origin) {
+        throw new Error("Итоговая история должна сохранить происхождение исходных историй.");
     }
 
     const expectedParticipants = new Set([
