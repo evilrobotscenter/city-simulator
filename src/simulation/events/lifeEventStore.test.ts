@@ -6,6 +6,7 @@ import {
     getLifeEventsByParticipant,
     getLifeEventsByType,
     removeLifeEvent,
+    retractLifeEvent,
     resetLifeEventStore,
 } from "./lifeEventStore";
 import type { LifeEventInput } from "./lifeEvent";
@@ -131,10 +132,35 @@ function runTests(): void {
     );
     console.log("Валидация поисковых параметров: OK");
 
-    assert(removeLifeEvent("event-1"), "Существующее событие должно удаляться.");
-    assert(!removeLifeEvent("event-1"), "Повторное удаление должно вернуть false.");
-    assert(getLifeEventCount() === 2, "После удаления должно остаться два события.");
-    console.log("Удаление события: OK");
+    assertThrows(
+        () => removeLifeEvent("event-1"),
+        "Физическое удаление исторического события должно быть запрещено.",
+    );
+    assert(
+        retractLifeEvent("event-1", "Запись была создана ошибочно.", 400),
+        "Существующее событие должно отзываться.",
+    );
+    assert(
+        !retractLifeEvent("event-1", "Повторный отзыв.", 401),
+        "Повторный отзыв не должен менять уже отозванное событие.",
+    );
+    const retracted = getLifeEventById("event-1");
+    assert(
+        getLifeEventCount() === 3 &&
+        retracted?.status === "retracted" &&
+        retracted.retraction?.reason === "Запись была создана ошибочно." &&
+        getLifeEventsByParticipant("character-1").some((event) => event.id === "event-1"),
+        "Отозванное событие должно оставаться в архиве и связанных выборках.",
+    );
+    assertThrows(
+        () => retractLifeEvent("event-2", " ", 400),
+        "Причина отзыва не может быть пустой.",
+    );
+    assertThrows(
+        () => retractLifeEvent("event-2", "Ошибка времени.", 299),
+        "Нельзя отозвать событие временем раньше его возникновения.",
+    );
+    console.log("Защита архива и отзыв события без потери истории: OK");
 
     resetLifeEventStore();
     assert(getLifeEventCount() === 0, "Сброс должен очистить хранилище.");
