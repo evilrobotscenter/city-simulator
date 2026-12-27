@@ -56,6 +56,7 @@ function makeStory(
         description: `Описание ${id}`,
         participantIds,
         eventIds,
+        origin: "automatic",
     };
 }
 
