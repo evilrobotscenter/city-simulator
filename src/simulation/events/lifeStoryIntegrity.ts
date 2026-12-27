@@ -230,5 +230,5 @@ export function formatLifeStoryIntegrityReport(
             : "Результат: обнаружены ошибки целостности.",
     );
 
-    return lines.join("\\n");
+    return lines.join("\n");
 }
