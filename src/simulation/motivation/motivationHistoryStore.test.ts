@@ -100,11 +100,12 @@ assertThrows(
     ),
     "Повторный ID записи у одного персонажа должен отклоняться.",
 );
-assertThrows(
-    () => addCharacterMotivationHistoryRecord(
-        makeRecord("history-early", "npc-history-store-2", "family", 400),
-    ),
-    "Повторный ID записи у другого персонажа допустим; эта проверка не должна падать.",
+addCharacterMotivationHistoryRecord(
+    makeRecord("history-early", "npc-history-store-2", "family", 400),
+);
+assert(
+    getCharacterMotivationHistoryCount("npc-history-store-2") === 2,
+    "Одинаковый ID записи у разных персонажей допустим.",
 );
 console.log("Проверка уникальности ID внутри персонажа: OK");
 
