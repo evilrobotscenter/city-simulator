@@ -1,4 +1,3 @@
-
 import {
     cook,
 } from "./gameActions";
@@ -194,9 +193,6 @@ function testKitchenRequired(): void {
     const initialTime =
         getGameTimeState().clock.totalMinutes;
 
-    const initialCleanliness =
-        getRoomCondition("test_kitchen")?.cleanliness;
-
     cook("fried_eggs");
 
     character = getPlayerCharacter();
@@ -247,6 +243,9 @@ function testCookingAtKitchen(): void {
 
     const initialTime =
         getGameTimeState().clock.totalMinutes;
+
+    const initialCleanliness =
+        getRoomCondition("test_kitchen")?.cleanliness;
 
     cook("fried_eggs");
 
