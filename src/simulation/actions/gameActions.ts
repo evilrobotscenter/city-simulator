@@ -74,6 +74,14 @@ import {
     isCharacterAtRoomPurpose,
 } from "../world/movement";
 
+import {
+    getCharacterLocation,
+} from "../world/movement";
+
+import {
+    changeRoomCleanliness,
+} from "../world/roomConditions";
+
 /**
  * Переключает активность игрока.
  *
@@ -415,6 +423,10 @@ export function clean(
     }
 }
 
+/** Сколько пунктов чистоты теряет кухня после приготовления одного блюда. */
+const COOKING_CLEANLINESS_LOSS = 2;
+
+
 /**
  * Приготовление блюда по рецепту.
  *
@@ -486,6 +498,19 @@ export function cook(recipeId: string): void {
         advancePlayerTimeBy(durationMinutes);
 
         const updatedCharacter = getPlayerCharacter();
+
+        // Загрязняем помещение только после успешного приготовления.
+        // Простые блюда, приготовленные вне кухни, не меняют чистоту помещений.
+        if (isAtKitchen) {
+            const characterLocation = getCharacterLocation("player");
+
+            if (characterLocation) {
+                changeRoomCleanliness(
+                    characterLocation.currentLocationId,
+                    -COOKING_CLEANLINESS_LOSS,
+                );
+            }
+        }
 
         updatePlayerCharacter({
             ...updatedCharacter,
