@@ -5,3 +5,4 @@ export * from "./motivationChanges";
 export * from "./motivationHistoryStore";
 export * from "./motivationEventRules";
 export * from "./motivationEventRuleApplication";
+export * from "./motivationEventRuleHistory";
