@@ -81,6 +81,105 @@ function runTests(): void {
     assert(formatted.includes("[ПРЕДУПРЕЖДЕНИЕ]"), "Форматированный отчёт должен перечислять предупреждения.");
     assert(formatted.includes("Смешаны тематические категории"), "Форматированный отчёт должен называть тип проблемы.");
 
+
+    resetLifeEventStore();
+    resetLifeStoryStore();
+
+    addLifeEvent({
+        id: "relationship-link",
+        type: "became_friends",
+        occurredAtMinute: 30,
+        participantIds: ["bob", "carol"],
+        source: "simulation",
+        description: "Боб познакомил две компании.",
+    });
+    addLifeEvent({
+        id: "unrelated-relationship",
+        type: "met_person",
+        occurredAtMinute: 40,
+        participantIds: ["alice", "bob"],
+        source: "simulation",
+        description: "Знакомство внутри первой истории.",
+    });
+
+    addLifeStory({
+        id: "relationship-story-one",
+        title: "Первая история отношений",
+        description: "Отношения Алисы и Боба.",
+        participantIds: ["alice", "bob"],
+        eventIds: ["unrelated-relationship"],
+        origin: "automatic",
+    });
+    addLifeStory({
+        id: "relationship-story-two",
+        title: "Вторая история отношений",
+        description: "Отношения Кэрол и Дэна.",
+        participantIds: ["carol", "dan"],
+        eventIds: ["relationship-link"],
+        origin: "automatic",
+    });
+
+    const mergeReport = inspectLifeStoryQuality();
+    assert(
+        mergeReport.candidateMergePairs === 1,
+        "Должна обнаруживаться одна пара историй с прямым связывающим событием.",
+    );
+    const mergeIssue = mergeReport.issues.find(
+        (issue) => issue.code === "unmerged_relationship_stories",
+    );
+    assert(
+        mergeIssue?.storyIds?.join(",") === "relationship-story-one,relationship-story-two",
+        "Отчёт должен содержать ID обеих историй-кандидатов.",
+    );
+    assert(
+        mergeIssue?.linkingEventIds?.includes("relationship-link"),
+        "Отчёт должен указывать прямое связывающее событие.",
+    );
+    assert(
+        mergeIssue?.linkingEventIds?.includes("unrelated-relationship") === false,
+        "Событие, не связывающее две истории, не должно попадать в кандидаты.",
+    );
+    assert(
+        inspectLifeStoryQuality().candidateMergePairs === 1,
+        "Повторная диагностика не должна менять результат или состояние хранилищ.",
+    );
+
+    resetLifeEventStore();
+    resetLifeStoryStore();
+
+    addLifeEvent({
+        id: "manual-link",
+        type: "became_friends",
+        occurredAtMinute: 50,
+        participantIds: ["alice", "bob"],
+        source: "simulation",
+        description: "Связь между ручными историями.",
+    });
+    addLifeStory({
+        id: "manual-one",
+        title: "Ручная первая",
+        description: "Ручная история.",
+        participantIds: ["alice"],
+        eventIds: ["manual-link"],
+        origin: "manual",
+    });
+    addLifeStory({
+        id: "automatic-two",
+        title: "Автоматическая вторая",
+        description: "Автоматическая история.",
+        participantIds: ["bob"],
+        eventIds: ["manual-link"],
+        origin: "automatic",
+    });
+    assert(
+        inspectLifeStoryQuality().candidateMergePairs === 0,
+        "Ручные истории не должны становиться кандидатами на автоматическое объединение.",
+    );
+
+    console.log("Поиск необъединённых историй отношений: OK");
+    console.log("Проверка прямой связи участников: OK");
+    console.log("Защита ручных историй: OK");
+
     resetLifeEventStore();
     resetLifeStoryStore();
 
