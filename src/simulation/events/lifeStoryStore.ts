@@ -432,3 +432,9 @@ export function resetLifeStoryStore(): void {
     storiesById.clear();
     lifeStoryIdRedirects.clear();
 }
+
+
+/** Возвращает независимую копию всех перенаправлений для диагностики. */
+export function getAllLifeStoryIdRedirects(): ReadonlyMap<string, string> {
+    return new Map(lifeStoryIdRedirects);
+}
