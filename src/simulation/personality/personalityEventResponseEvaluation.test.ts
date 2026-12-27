@@ -177,6 +177,10 @@ const unexpectedContext = createContext({
     relationshipSignificance: 0,
     experienceResonance: 0,
 });
+const unexpectedBaseline = evaluatePersonalityEventResponse({
+    profile: createProfile(),
+    context: unexpectedContext,
+});
 const unexpectedLow = evaluatePersonalityEventResponse({
     profile: createProfile("npc-1", { unexpectedEventSensitivity: 0 }),
     context: unexpectedContext,
@@ -187,14 +191,18 @@ const unexpectedHigh = evaluatePersonalityEventResponse({
 });
 assertClose(unexpectedLow.factors.find((factor) => factor.parameterId === "unexpectedEventSensitivity")!.multiplier, 0.5, "Нулевая чувствительность к неожиданности должна давать коэффициент 0.5 при максимальном контексте.");
 assertClose(unexpectedHigh.factors.find((factor) => factor.parameterId === "unexpectedEventSensitivity")!.multiplier, 1.5, "Максимальная чувствительность к неожиданности должна давать коэффициент 1.5 при максимальном контексте.");
-assert(unexpectedLow.emotionalImpactScore < neutralResult.emotionalImpactScore, "Низкая чувствительность к неожиданности должна ослаблять воздействие неожиданного события.");
-assert(unexpectedHigh.emotionalImpactScore > neutralResult.emotionalImpactScore, "Высокая чувствительность к неожиданности должна усиливать воздействие неожиданного события.");
+assert(unexpectedLow.emotionalImpactScore < unexpectedBaseline.emotionalImpactScore, "Низкая чувствительность к неожиданности должна ослаблять воздействие неожиданного события.");
+assert(unexpectedHigh.emotionalImpactScore > unexpectedBaseline.emotionalImpactScore, "Высокая чувствительность к неожиданности должна усиливать воздействие неожиданного события.");
 console.log("Крайние значения чувствительности к неожиданным событиям: OK");
 
 const relationshipContext = createContext({
     unexpectedness: 0,
     relationshipSignificance: 100,
     experienceResonance: 0,
+});
+const relationshipBaseline = evaluatePersonalityEventResponse({
+    profile: createProfile(),
+    context: relationshipContext,
 });
 const relationshipLow = evaluatePersonalityEventResponse({
     profile: createProfile("npc-1", { relationshipEventSensitivity: 0 }),
@@ -206,14 +214,18 @@ const relationshipHigh = evaluatePersonalityEventResponse({
 });
 assertClose(relationshipLow.factors.find((factor) => factor.parameterId === "relationshipEventSensitivity")!.multiplier, 0.5, "Нулевая чувствительность к событиям отношений должна давать коэффициент 0.5 при максимальном контексте.");
 assertClose(relationshipHigh.factors.find((factor) => factor.parameterId === "relationshipEventSensitivity")!.multiplier, 1.5, "Максимальная чувствительность к событиям отношений должна давать коэффициент 1.5 при максимальном контексте.");
-assert(relationshipLow.emotionalImpactScore < neutralResult.emotionalImpactScore, "Низкая чувствительность к отношениям должна ослаблять значимое событие отношений.");
-assert(relationshipHigh.emotionalImpactScore > neutralResult.emotionalImpactScore, "Высокая чувствительность к отношениям должна усиливать значимое событие отношений.");
+assert(relationshipLow.emotionalImpactScore < relationshipBaseline.emotionalImpactScore, "Низкая чувствительность к отношениям должна ослаблять значимое событие отношений.");
+assert(relationshipHigh.emotionalImpactScore > relationshipBaseline.emotionalImpactScore, "Высокая чувствительность к отношениям должна усиливать значимое событие отношений.");
 console.log("Крайние значения чувствительности к событиям отношений: OK");
 
 const experienceContext = createContext({
     unexpectedness: 0,
     relationshipSignificance: 0,
     experienceResonance: 100,
+});
+const experienceBaseline = evaluatePersonalityEventResponse({
+    profile: createProfile(),
+    context: experienceContext,
 });
 const experienceLow = evaluatePersonalityEventResponse({
     profile: createProfile("npc-1", { pastExperienceResonance: 0 }),
@@ -225,8 +237,8 @@ const experienceHigh = evaluatePersonalityEventResponse({
 });
 assertClose(experienceLow.factors.find((factor) => factor.parameterId === "pastExperienceResonance")!.multiplier, 0.5, "Низкий резонанс прошлого опыта должен давать коэффициент 0.5 при максимальном контексте.");
 assertClose(experienceHigh.factors.find((factor) => factor.parameterId === "pastExperienceResonance")!.multiplier, 1.5, "Высокий резонанс прошлого опыта должен давать коэффициент 1.5 при максимальном контексте.");
-assert(experienceLow.emotionalImpactScore < neutralResult.emotionalImpactScore, "Низкий резонанс прошлого опыта должен ослаблять влияние похожего события.");
-assert(experienceHigh.emotionalImpactScore > neutralResult.emotionalImpactScore, "Высокий резонанс прошлого опыта должен усиливать влияние похожего события.");
+assert(experienceLow.emotionalImpactScore < experienceBaseline.emotionalImpactScore, "Низкий резонанс прошлого опыта должен ослаблять влияние похожего события.");
+assert(experienceHigh.emotionalImpactScore > experienceBaseline.emotionalImpactScore, "Высокий резонанс прошлого опыта должен усиливать влияние похожего события.");
 console.log("Крайние значения резонанса прошлого опыта: OK");
 
 const persistenceLow = evaluatePersonalityEventResponse({
