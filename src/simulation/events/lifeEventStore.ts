@@ -24,6 +24,7 @@ function validateId(value: string, label: string): string {
 function copyLifeEvent(event: LifeEvent): LifeEvent {
     return {
         ...event,
+        ...(event.retraction ? { retraction: { ...event.retraction } } : {}),
         participantIds: [...event.participantIds],
         details: { ...event.details },
     };
@@ -97,10 +98,54 @@ export function getLifeEventCount(): number {
     return eventsById.size;
 }
 
-/** Удаляет одно событие по ID. Возвращает true, если событие существовало. */
-export function removeLifeEvent(eventId: string): boolean {
+/**
+ * Помечает событие отозванным, не удаляя его из исторического архива.
+ * Исходные сведения и ссылки жизненных историй остаются доступными.
+ */
+export function retractLifeEvent(
+    eventId: string,
+    reason: string,
+    retractedAtMinute: number,
+): boolean {
     const id = validateId(eventId, "ID события");
-    return eventsById.delete(id);
+    const normalizedReason = validateId(reason, "Причина отзыва");
+    const event = eventsById.get(id);
+
+    if (!event || event.status === "retracted") {
+        return false;
+    }
+
+    if (
+        !Number.isInteger(retractedAtMinute) ||
+        retractedAtMinute < event.occurredAtMinute
+    ) {
+        throw new Error(
+            "Время отзыва должно быть целым числом не раньше времени события.",
+        );
+    }
+
+    eventsById.set(id, {
+        ...event,
+        status: "retracted",
+        retraction: {
+            reason: normalizedReason,
+            retractedAtMinute,
+        },
+    });
+
+    return true;
+}
+
+/**
+ * Физическое удаление исторических событий запрещено.
+ * Используй retractLifeEvent(), чтобы сохранить исходную запись и связи.
+ *
+ * @deprecated Физическое удаление разрушает ссылки историй и биографии.
+ */
+export function removeLifeEvent(_eventId: string): never {
+    throw new Error(
+        "Физическое удаление жизненных событий запрещено. Используй retractLifeEvent().",
+    );
 }
 
 /** Очищает хранилище; предназначено для тестов и сброса симуляции. */
