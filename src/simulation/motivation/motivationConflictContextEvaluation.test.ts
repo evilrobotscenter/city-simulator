@@ -7,7 +7,7 @@ import {
 } from "./motivationConflictContextEvaluation";
 import type { EvaluatedMotivationConflict } from "./motivationConflictEvaluation";
 
-function assert(condition: boolean, message: string): void {
+function assert(condition: boolean, message: string): asserts condition {
     if (!condition) {
         throw new Error(message);
     }
@@ -178,7 +178,7 @@ assertThrows(
             id: "unknown-rule",
             conflictRuleId: "missing-rule",
             impact: 10,
-            description: "Ссылка на неизвестное правило.",
+            description: "Ссылка на неизвестный конфликт.",
         },
     ]),
     "Ссылка на неизвестный конфликт должна отклоняться.",
