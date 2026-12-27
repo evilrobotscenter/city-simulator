@@ -49,6 +49,58 @@ assert(
 );
 console.log("Создание цели: OK");
 
+const requiredSubgoal = createGoal({
+    id: "prepare-resume",
+    description: "Подготовить резюме",
+    parentGoalId: "find-job",
+    horizon: "short_term",
+    priority: 70,
+    createdAtMinute: 110,
+});
+
+const optionalSubgoal = createGoal({
+    id: "buy-clothes",
+    description: "Купить одежду для собеседования",
+    parentGoalId: "find-job",
+    parentGoalRequirement: "optional",
+    horizon: "short_term",
+    priority: 30,
+    createdAtMinute: 110,
+});
+
+assert(
+    requiredSubgoal.parentGoalRequirement === "required" &&
+    optionalSubgoal.parentGoalRequirement === "optional",
+    "Подцель должна быть обязательной по умолчанию и поддерживать optional.",
+);
+console.log("Тип зависимости подцели и значение по умолчанию: OK");
+
+assertThrows(
+    () => createGoal({
+        id: "invalid-root-requirement",
+        description: "Корневая цель с типом зависимости",
+        parentGoalRequirement: "optional",
+        horizon: "short_term",
+        priority: 10,
+        createdAtMinute: 110,
+    }),
+    "Нельзя задавать тип зависимости цели без родителя.",
+);
+
+assertThrows(
+    () => createGoal({
+        id: "invalid-requirement",
+        description: "Подцель с неизвестной зависимостью",
+        parentGoalId: "find-job",
+        parentGoalRequirement: "sometimes" as "required",
+        horizon: "short_term",
+        priority: 10,
+        createdAtMinute: 110,
+    }),
+    "Неизвестный тип зависимости должен отклоняться.",
+);
+console.log("Проверка некорректного типа зависимости: OK");
+
 const progressedGoal = updateGoalProgress(goal, 35, 120);
 
 assert(
