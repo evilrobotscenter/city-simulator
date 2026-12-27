@@ -17,8 +17,8 @@ const definitions = Object.values(MOTIVATION_CATALOG);
 const ids = Object.keys(MOTIVATION_CATALOG);
 
 assert(
-    definitions.length === 20 && ids.length === 20,
-    "Каталог должен содержать все 20 определённых мотиваций.",
+    definitions.length === 19 && ids.length === 19,
+    "Каталог должен содержать все 19 определённых мотиваций.",
 );
 console.log("Количество мотиваций: OK");
 
