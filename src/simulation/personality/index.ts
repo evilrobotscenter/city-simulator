@@ -15,3 +15,4 @@ export * from "./personalityFeatureHistory";
 export * from "./personalityFeatureChanges";
 export * from "./personalityFeatureHistoryStore";
 export * from "./personalityFeatureEventProcessing";
+export * from "./personalityFeatureEventRuleContextApplication";
