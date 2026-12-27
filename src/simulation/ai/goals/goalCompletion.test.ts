@@ -73,17 +73,36 @@ assert(
 );
 console.log("Рекурсивная проверка вложенных обязательных подцелей: OK");
 
-const abandonedRequired = changeGoalStatus(required, "abandoned", 3);
-updateCharacterGoal("npc-1", "prepare-resume", abandonedRequired);
+const cancelledRoot = createGoal({
+    id: "move-city",
+    description: "Переехать в другой город",
+    horizon: "long_term",
+    priority: 40,
+    createdAtMinute: 0,
+});
+const cancelledStep = createGoal({
+    id: "sell-furniture",
+    description: "Продать мебель",
+    parentGoalId: "move-city",
+    horizon: "short_term",
+    priority: 30,
+    createdAtMinute: 1,
+});
+addCharacterGoal("npc-1", cancelledRoot);
+addCharacterGoal("npc-1", cancelledStep);
+const abandonedRequired = changeGoalStatus(cancelledStep, "abandoned", 3);
+updateCharacterGoal("npc-1", "sell-furniture", abandonedRequired);
 
 assert(
-    !canCompleteGoal("npc-1", "find-job"),
+    !canCompleteGoal("npc-1", "move-city"),
     "Отменённая обязательная подцель не должна считаться выполненной.",
 );
 console.log("Отменённая обязательная подцель не считается выполненной: OK");
 
 const completedNested = changeGoalStatus(nestedRequired, "completed", 4);
 updateCharacterGoal("npc-1", "write-experience", completedNested);
+const completedRequired = changeGoalStatus(required, "completed", 5);
+updateCharacterGoal("npc-1", "prepare-resume", completedRequired);
 
 assert(
     canCompleteGoal("npc-1", "prepare-resume"),
