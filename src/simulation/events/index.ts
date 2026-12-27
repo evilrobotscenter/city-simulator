@@ -3,3 +3,4 @@ export * from "./lifeEvent";
 export * from "./lifeEventStore";
 export * from "./lifeStory";
 export * from "./lifeStoryStore";
+export * from "./lifeStoryBuilder";
