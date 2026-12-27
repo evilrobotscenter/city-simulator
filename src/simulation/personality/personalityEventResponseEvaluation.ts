@@ -73,10 +73,15 @@ export function evaluatePersonalityEventResponse(
         throw new Error("Для оценки реакции на событие нужны профиль и контекст.");
     }
 
+    if (!input.profile || typeof input.profile !== "object") {
+        throw new Error("Для оценки реакции нужен корректный индивидуальный профиль.");
+    }
+
+    const sourceProfile = input.profile;
     const profile = createIndividualPersonalityEventResponseProfile({
-        characterId: input.profile?.characterId,
-        parameters: input.profile?.parameters,
-        createdAtMinute: input.profile?.createdAtMinute,
+        characterId: sourceProfile.characterId,
+        parameters: sourceProfile.parameters,
+        createdAtMinute: sourceProfile.createdAtMinute,
     });
     const context = createPersonalityFeatureEventContext(input.context);
 
