@@ -1,5 +1,6 @@
 import {
     addLifeStory,
+    archiveLifeStory,
     addLifeEventToStory,
     addLifeStoryParticipant,
     getAllLifeStories,
@@ -63,7 +64,7 @@ function runTests(): void {
     resetLifeStoryStore();
     resetLifeEventStore();
 
-    addLifeStory(makeStory());
+    addLifeStory(makeStory({ origin: "automatic" }));
     addLifeStory(makeStory({
         id: "story-2",
         title: "История карьеры",
@@ -134,11 +135,13 @@ function runTests(): void {
         id: "redirect-source",
         title: "Исходная история",
         eventIds: ["event-source"],
+        origin: "automatic",
     }));
     addLifeStory(makeStory({
         id: "redirect-target",
         title: "Основная история",
         eventIds: ["event-target"],
+        origin: "automatic",
     }));
     assert(
         removeLifeStory("redirect-source"),
@@ -202,6 +205,23 @@ function runTests(): void {
     );
     console.log("Валидация поисковых параметров: OK");
 
+    assertThrows(
+        () => removeLifeStory("story-2"),
+        "Ручную историю нельзя физически удалять.",
+    );
+    assert(
+        archiveLifeStory("story-2", "История заменена более полной записью.", 500),
+        "Ручная история должна архивироваться без удаления.",
+    );
+    assert(
+        getLifeStoryById("story-2")?.status === "archived" &&
+            getLifeStoryById("story-2")?.archive?.reason === "История заменена более полной записью.",
+        "Архивная история должна оставаться доступной для чтения с причиной архивации.",
+    );
+    assertThrows(
+        () => addLifeEventToStory("story-2", "event-new"),
+        "Архивную историю нельзя изменять.",
+    );
     assert(
         removeLifeStory("story-1"),
         "Существующая история должна удаляться.",
@@ -214,7 +234,8 @@ function runTests(): void {
         getLifeStoryCount() === 2,
         "После удаления должно остаться две истории.",
     );
-    console.log("Удаление истории: OK");
+    console.log("Защита ручных историй и архивация: OK");
+    console.log("Удаление восстановимой автоматической истории: OK");
 
     resetLifeStoryStore();
     assert(
