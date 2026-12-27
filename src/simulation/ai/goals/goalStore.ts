@@ -1,4 +1,5 @@
 import type { GoalState, GoalTreeNode } from "./goalTypes";
+import { changeGoalStatus } from "./goalLifecycle";
 
 /**
  * Хранилище целей персонажей.
@@ -306,6 +307,48 @@ export function updateCharacterGoal(
     }
 
     characterGoals!.set(goalId, { ...updatedGoal });
+}
+
+/**
+ * Приостанавливает активную цель персонажа.
+ * Приостановка не затрагивает другие цели этого персонажа.
+ */
+export function pauseCharacterGoal(
+    characterId: string,
+    goalId: string,
+    currentMinute: number,
+): void {
+    const goal = getCharacterGoal(characterId, goalId);
+
+    if (!goal) {
+        throw new Error(
+            `Цель с ID "${goalId}" не найдена у персонажа "${characterId}".`,
+        );
+    }
+
+    const pausedGoal = changeGoalStatus(goal as GoalState, "paused", currentMinute);
+    updateCharacterGoal(characterId, goalId, pausedGoal);
+}
+
+/**
+ * Возобновляет ранее приостановленную цель персонажа.
+ * Остальные цели сохраняют свои состояния.
+ */
+export function resumeCharacterGoal(
+    characterId: string,
+    goalId: string,
+    currentMinute: number,
+): void {
+    const goal = getCharacterGoal(characterId, goalId);
+
+    if (!goal) {
+        throw new Error(
+            `Цель с ID "${goalId}" не найдена у персонажа "${characterId}".`,
+        );
+    }
+
+    const activeGoal = changeGoalStatus(goal as GoalState, "active", currentMinute);
+    updateCharacterGoal(characterId, goalId, activeGoal);
 }
 
 /**
