@@ -184,10 +184,17 @@ npcFromList.inventory.items.push({
     quantity: 1,
 });
 
+const npcAfterListMutation = getCharacter("npc_test_1");
+
 assert(
-    getCharacter("npc_test_1")?.body.weightKg === 58 &&
-    getCharacter("npc_test_1")?.inventory.items.length === originalInventoryItems.length &&
-    getCharacter("npc_test_1")?.inventory.items.every((item, index) =>
+    npcAfterListMutation !== undefined,
+    "NPC должен оставаться в хранилище после изменения снимка общего списка.",
+);
+
+assert(
+    npcAfterListMutation.body.weightKg === 58 &&
+    npcAfterListMutation.inventory.items.length === originalInventoryItems.length &&
+    npcAfterListMutation.inventory.items.every((item, index) =>
         item.itemId === originalInventoryItems[index].itemId &&
         item.quantity === originalInventoryItems[index].quantity
     ),
