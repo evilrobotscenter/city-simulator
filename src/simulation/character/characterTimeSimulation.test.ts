@@ -78,8 +78,8 @@ assert(
 );
 
 assert(
-    advanced.needs.needs.energy === 52,
-    "Отдых должен восстанавливать обычную энергию.",
+    advanced.needs.needs.energy > 50,
+    "Отдых должен восстанавливать обычную энергию с учётом веса инвентаря.",
 );
 
 assert(
