@@ -1,5 +1,6 @@
 import type {
     UtilityFactor,
+    UtilityScoreBreakdown,
 } from "./utilityTypes";
 
 /**
@@ -11,18 +12,18 @@ export interface DecisionCandidate {
 }
 
 /**
- * Кандидат после расчёта полезности.
+ * Кандидат после расчёта полезности с подробной расшифровкой.
  */
-export interface EvaluatedDecisionCandidate {
+export interface EvaluatedDecisionCandidate
+    extends UtilityScoreBreakdown {
     id: string;
-    score: number;
 }
 
 /**
  * Результат выбора действия.
  *
  * selected — лучший кандидат или null, если список пуст.
- * candidates — все кандидаты с рассчитанными оценками
+ * candidates — все кандидаты с оценками и расшифровками
  * в исходном порядке.
  */
 export interface DecisionResult {
