@@ -37,6 +37,7 @@ import {
 import {
     getRoomCondition,
     registerRoomCondition,
+    changeRoomDirtyDishes,
 } from "../world/roomConditions";
 
 
@@ -247,6 +248,9 @@ function testCookingAtKitchen(): void {
     const initialCleanliness =
         getRoomCondition("test_kitchen")?.cleanliness;
 
+    const initialDirtyDishes =
+        getRoomCondition("test_kitchen")?.dirtyDishes;
+
     cook("fried_eggs");
 
     character = getPlayerCharacter();
@@ -276,6 +280,12 @@ function testCookingAtKitchen(): void {
     );
 
     assert(
+        initialDirtyDishes !== undefined &&
+        getRoomCondition("test_kitchen")?.dirtyDishes === initialDirtyDishes + 1,
+        "После приготовления должна появиться одна единица грязной посуды.",
+    );
+
+    assert(
         character.currentActivity === "standing",
         "После готовки персонаж должен вернуться к стоянию.",
     );
@@ -285,6 +295,7 @@ function testCookingAtKitchen(): void {
     console.log("Получение яичницы: OK");
     console.log("Продвижение времени: OK");
     console.log("Загрязнение кухни после готовки: OK");
+    console.log("Появление грязной посуды после готовки: OK");
 }
 
 
