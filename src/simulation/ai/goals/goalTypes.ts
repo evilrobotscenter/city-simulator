@@ -16,6 +16,11 @@ export type GoalStatus =
     | "abandoned";
 
 /**
+ * Обязательность подцели для выполнения родительской цели.
+ */
+export type GoalRequirement = "required" | "optional";
+
+/**
  * Состояние одной цели персонажа.
  *
  * Время измеряется в игровых минутах от начала симуляции.
@@ -25,6 +30,8 @@ export interface GoalState {
     description: string;
     /** ID родительской цели; отсутствие означает корневую цель. */
     parentGoalId?: string;
+    /** По умолчанию required; задаётся только для вложенной цели. */
+    parentGoalRequirement?: GoalRequirement;
     horizon: GoalHorizon;
     priority: number;
     progress: number;
