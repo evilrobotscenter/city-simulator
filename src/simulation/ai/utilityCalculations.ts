@@ -1,16 +1,17 @@
 import type {
     UtilityFactor,
+    UtilityScoreBreakdown,
 } from "./utilityTypes";
 
 /**
- * Рассчитывает взвешенную оценку полезности действия в диапазоне 0..100.
+ * Рассчитывает взвешенную оценку полезности и вклад каждого фактора.
  *
  * Низкое значение фактора может использоваться как штраф:
  * например, высокая стоимость или риск уменьшают привлекательность действия.
  */
-export function calculateUtilityScore(
+export function calculateUtilityBreakdown(
     factors: readonly UtilityFactor[],
-): number {
+): UtilityScoreBreakdown {
     if (!Array.isArray(factors)) {
         throw new Error("Факторы полезности должны быть массивом.");
     }
@@ -61,10 +62,46 @@ export function calculateUtilityScore(
     }
 
     if (totalWeight === 0) {
-        return 0;
+        return {
+            score: 0,
+            totalWeight: 0,
+            factors: factors.map(factor => ({
+                id: factor.id,
+                value: factor.value,
+                weight: factor.weight,
+                contribution: 0,
+            })),
+        };
     }
 
-    return Math.round(
+    const score = Math.round(
         (weightedTotal / totalWeight) * 100,
     ) / 100;
+
+    return {
+        score,
+        totalWeight,
+        factors: factors.map(factor => ({
+            id: factor.id,
+            value: factor.value,
+            weight: factor.weight,
+            contribution: Math.round(
+                (
+                    (factor.value * factor.weight / totalWeight)
+                    * 100
+                ),
+            ) / 100,
+        })),
+    };
+}
+
+/**
+ * Рассчитывает только итоговую оценку.
+ *
+ * Сохраняет прежний простой интерфейс для существующих вызовов.
+ */
+export function calculateUtilityScore(
+    factors: readonly UtilityFactor[],
+): number {
+    return calculateUtilityBreakdown(factors).score;
 }
