@@ -1,4 +1,3 @@
-
 export * from "./characterState";
 export * from "./store";
 
@@ -56,5 +55,6 @@ export * from "./physicalFatigueRecovery";
 
 export * from "./cleaningCalculations";
 export * from "./cleaningFatigue";
+export * from "./dishwashingCalculations";
 
 export * from "./cookingCalculations";
