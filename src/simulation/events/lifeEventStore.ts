@@ -2,8 +2,8 @@ import {
     createLifeEvent,
     type LifeEvent,
     type LifeEventInput,
-    type LifeEventType,
 } from "./lifeEvent";
+import type { LifeEventType } from "./lifeEventCatalog";
 
 /**
  * Единое хранилище жизненных событий мира.
