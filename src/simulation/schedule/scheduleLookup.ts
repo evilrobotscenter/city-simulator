@@ -99,7 +99,8 @@ export function findActiveScheduleEntry(
             return b.entry.priority - a.entry.priority;
         }
 
-        return b.elapsedMinutes - a.elapsedMinutes;
+        // При одинаковом приоритете меньшее elapsed означает более позднее начало.
+        return a.elapsedMinutes - b.elapsedMinutes;
     });
 
     return matches[0];
