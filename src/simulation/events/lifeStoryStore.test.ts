@@ -379,6 +379,15 @@ function runTests(): void {
     );
     console.log("Добавление и удаление участников: OK");
 
+    assert(
+        !removeLifeEventFromStory("missing-story", "event-early"),
+        "Удаление события из несуществующей истории должно вернуть false.",
+    );
+    assert(
+        !removeLifeStoryParticipant("missing-story", "character-1"),
+        "Удаление участника из несуществующей истории должно вернуть false.",
+    );
+
     assertThrows(
         () => addLifeEventToStory("missing-story", "event-early"),
         "Добавление события в несуществующую историю должно отклоняться.",
