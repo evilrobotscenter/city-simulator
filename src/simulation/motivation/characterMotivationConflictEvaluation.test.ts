@@ -97,7 +97,10 @@ assert(result.length === 2, "Должны быть рассчитаны обе �
 const familyConflict = result.find(
     (conflict) => conflict.ruleId === "career-family",
 );
-assert(familyConflict, "Конфликт карьеры и семьи должен присутствовать.");
+assert(
+    familyConflict !== undefined,
+    "Конфликт карьеры и семьи должен присутствовать.",
+);
 assert(
     familyConflict.contextImpact === 30,
     "Влияния обстоятельств одной пары должны складываться.",
@@ -115,7 +118,10 @@ console.log("Объединение базовой оценки и действ�
 const adventureConflict = result.find(
     (conflict) => conflict.ruleId === "career-adventure",
 );
-assert(adventureConflict, "Конфликт карьеры и приключений должен присутствовать.");
+assert(
+    adventureConflict !== undefined,
+    "Конфликт карьеры и приключений должен присутствовать.",
+);
 assert(
     adventureConflict.contextImpact === 0 &&
     adventureConflict.contextualIntensity === adventureConflict.intensity,
