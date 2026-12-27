@@ -8,6 +8,7 @@ import {
 } from "./motivationConflictContextEventHistory";
 import {
     addCharacterMotivationConflictContextEventHistoryRecord,
+    getCharacterMotivationConflictContextEventHistoryByEventId,
 } from "./motivationConflictContextEventHistoryStore";
 import type { MotivationConflictContextEventRuleSet } from "./motivationConflictContextEventRules";
 
@@ -29,8 +30,9 @@ export interface ApplyMotivationConflictContextEventWithHistoryResult {
  * Применяет правила события и сохраняет отдельную запись истории
  * для каждого успешно изменённого контекстного фактора.
  *
- * ID записи строится из ID события и ID правила. Сначала изменяется фактор,
- * затем сохраняется запись. Как и базовый обработчик, функция не транзакционная.
+ * Один eventId можно применить к конкретному персонажу только один раз.
+ * Сначала изменяется фактор, затем сохраняется запись. Как и базовый
+ * обработчик, функция не транзакционная.
  */
 export function applyMotivationConflictContextEventWithHistory(
     characterId: string,
@@ -61,10 +63,27 @@ export function applyMotivationConflictContextEventWithHistory(
         throw new Error("Игровое время события должно быть неотрицательным числом.");
     }
 
+    if (typeof characterId !== "string" || !characterId.trim()) {
+        throw new Error("У персонажа должен быть корректный ID.");
+    }
+
+    const normalizedCharacterId = characterId.trim();
     const normalizedEventId = input.eventId.trim();
+
+    if (
+        getCharacterMotivationConflictContextEventHistoryByEventId(
+            normalizedCharacterId,
+            normalizedEventId,
+        ).length > 0
+    ) {
+        throw new Error(
+            `Игровое событие с ID "${normalizedEventId}" уже применялось к персонажу "${normalizedCharacterId}".`,
+        );
+    }
+
     const records: MotivationConflictContextEventHistoryRecord[] = [];
     const application = applyMotivationConflictContextEvent(
-        characterId,
+        normalizedCharacterId,
         eventType,
         ruleSet,
         (rule, previousFactor, currentFactor) => {
@@ -75,7 +94,7 @@ export function applyMotivationConflictContextEventWithHistory(
             const record = createMotivationConflictContextEventHistoryRecord({
                 id: `${normalizedEventId}:${rule.id}`,
                 eventId: normalizedEventId,
-                characterId,
+                characterId: normalizedCharacterId,
                 eventType,
                 eventDescription: input.eventDescription,
                 ruleId: rule.id,
