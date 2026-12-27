@@ -10,6 +10,10 @@ import {
     clearLocations,
 } from "./locations";
 
+import {
+    getRoomCondition,
+} from "./roomConditions";
+
 function assert(
     condition: boolean,
     message: string,
@@ -61,6 +65,18 @@ assert(
 
 console.log("Открытые территории: OK");
 
+assert(
+    getRoomCondition("harbor_waiting_hall")?.cleanliness === 100,
+    "Зал ожидания должен получить начальную чистоту 100%.",
+);
+
+assert(
+    getRoomCondition("harbor_ticket_office")?.cleanliness === 100,
+    "Кассы должны получить начальную чистоту 100%.",
+);
+
+console.log("Начальное состояние чистоты помещений: OK");
+
 initializeWorld();
 
 assert(
@@ -77,13 +93,23 @@ assert(
     "Сброс должен полностью очищать мир.",
 );
 
-console.log("Полная очистка мира: OK");
+assert(
+    getRoomCondition("harbor_waiting_hall") === undefined,
+    "Сброс мира должен очищать состояния помещений.",
+);
+
+console.log("Полная очистка мира и состояний помещений: OK");
 
 initializeWorld();
 
 assert(
     getAllLocations().length === 7,
     "После сброса мир должен создаваться заново.",
+);
+
+assert(
+    getRoomCondition("harbor_waiting_hall")?.cleanliness === 100,
+    "После повторного создания мира чистота помещений должна сбрасываться.",
 );
 
 console.log("Повторное создание мира: OK");
