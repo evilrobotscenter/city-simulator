@@ -6,7 +6,7 @@ import {
     getAllLifeStoryIdRedirects,
     resetLifeStoryStore,
 } from "./lifeStoryStore";
-import { repairLifeStories } from "./lifeStoryRepair";
+import { formatLifeStoryRepairReport, repairLifeStories } from "./lifeStoryRepair";
 
 function assert(condition: unknown, message: string): asserts condition {
     if (!condition) {
@@ -70,6 +70,32 @@ function runTests(): void {
         "В отчёте должны сохраняться диагностика до и после ремонта.",
     );
     assert(
+        success.report.eventsProcessed === 2 &&
+            success.report.storiesCreated === 2 &&
+            success.report.storiesUpdated === 0 &&
+            success.report.storiesMerged === 0,
+        "Сводка должна правильно считать обработанные события и созданные истории.",
+    );
+    assert(
+        success.report.completenessIssuesBefore === 2 &&
+            success.report.completenessIssuesAfter === 0 &&
+            success.report.completenessIssuesResolved === 2 &&
+            success.report.coverageBefore === 0 &&
+            success.report.coverageAfter === 100,
+        "Сводка должна показывать устранённые замечания и изменение полноты.",
+    );
+    const formattedReport = formatLifeStoryRepairReport(success);
+    assert(
+        formattedReport.includes("Создано историй: 2") &&
+            formattedReport.includes("Устранено замечаний полноты: 2") &&
+            formattedReport.includes("0.00% → 100.00%"),
+        "Текстовый отчёт должен содержать основные результаты ремонта.",
+    );
+    assert(
+        success.report.qualityIssuesRemaining === success.after.quality.issues.length,
+        "Отчёт должен показывать оставшиеся замечания качества.",
+    );
+    assert(
         getAllLifeStories().some((story) => story.id === "manual-work" && story.origin === "manual") &&
             getAllLifeStories().some((story) => story.id === "script-meeting" && story.origin === "script"),
         "Ручная и сюжетная истории должны сохраниться.",
@@ -81,8 +107,10 @@ function runTests(): void {
     assert(
         noChanges.status === "no_changes" &&
             noChanges.eventsProcessed === 0 &&
-            noChanges.before.completeness.issues.length === 0,
-        "Повторный ремонт полностью исправленного архива не должен менять данные.",
+            noChanges.before.completeness.issues.length === 0 &&
+            noChanges.report.storiesCreated === 0 &&
+            noChanges.report.completenessIssuesResolved === 0,
+        "Повторный ремонт полностью исправленного архива не должен менять данные или считать несуществующие исправления.",
     );
     console.log("Повторный запуск без лишних изменений: OK");
 
