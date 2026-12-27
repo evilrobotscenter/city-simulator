@@ -271,6 +271,10 @@ function runTests(): void {
         !removeLifeStoryParticipant("mutable-story", "character-2"),
         "Повторное удаление участника должно вернуть false.",
     );
+    assert(
+        removeLifeStoryParticipant("mutable-story", "character-3"),
+        "Второй участник должен удаляться.",
+    );
     assertThrows(
         () => removeLifeStoryParticipant("mutable-story", "character-1"),
         "Нельзя удалять последнего участника истории.",
