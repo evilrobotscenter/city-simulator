@@ -49,6 +49,7 @@ import {
 import {
     initializeWorld,
     registerCharacterLocation,
+    clearCharacterLocations,
     resetWorld,
     unregisterCharacterLocation,
 } from "../world";
@@ -258,6 +259,9 @@ export function resetPlayerCharacter(): void {
     resetPersonalityFeatureEventProcessing();
     resetLifeEventStore();
     resetLifeStoryStore();
+
+    // Сначала очищаем положения персонажей: они хранятся отдельно от мира.
+    clearCharacterLocations();
 
     // Сброс динамического мира и времени до начальных значений.
     resetWorld();
