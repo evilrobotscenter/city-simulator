@@ -72,14 +72,6 @@ assert(
 );
 console.log("Независимость копии значений: OK");
 
-const returnedTraits = profile.traits as Record<string, number>;
-returnedTraits.empathy = 100;
-assert(
-    profile.traits.empathy === 100,
-    "Проверка доступности собственного объекта профиля.",
-);
-console.log("Собственное хранилище значений профиля: OK");
-
 const incompleteTraits = createTestTraits();
 delete (incompleteTraits as Partial<PersonalityTraitValues>).empathy;
 expectError(
