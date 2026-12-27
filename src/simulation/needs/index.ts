@@ -8,3 +8,4 @@ export * from "./needSatisfactionState";
 export * from "./needDriveEvaluation";
 export * from "./needContext";
 export * from "./needPriority";
+export * from "./needPriorityEvaluation";
