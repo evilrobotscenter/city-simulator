@@ -36,6 +36,24 @@ function validateGoalId(goalId: string): void {
     }
 }
 
+
+function validateGoalRequirement(goal: GoalState): void {
+    if (
+        goal.parentGoalRequirement !== undefined &&
+        goal.parentGoalRequirement !== "required" &&
+        goal.parentGoalRequirement !== "optional"
+    ) {
+        throw new Error("Указан неизвестный тип зависимости подцели.");
+    }
+
+    if (
+        goal.parentGoalId === undefined &&
+        goal.parentGoalRequirement !== undefined
+    ) {
+        throw new Error("Тип зависимости можно указать только для подцели.");
+    }
+}
+
 function validateParentGoal(
     characterGoals: Map<string, GoalState>,
     goalId: string,
@@ -78,6 +96,7 @@ export function addCharacterGoal(
 ): void {
     validateCharacterId(characterId);
     validateGoalId(goal.id);
+    validateGoalRequirement(goal);
 
     let characterGoals = goalsByCharacter.get(characterId);
 
@@ -227,6 +246,7 @@ export function updateCharacterGoal(
     validateCharacterId(characterId);
     validateGoalId(goalId);
     validateGoalId(updatedGoal.id);
+    validateGoalRequirement(updatedGoal);
 
     const characterGoals = goalsByCharacter.get(characterId);
     const existingGoal = characterGoals?.get(goalId);
