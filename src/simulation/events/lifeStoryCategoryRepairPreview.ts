@@ -22,6 +22,7 @@ export interface LifeStoryCategoryRepairGroup {
 
 export interface LifeStoryCategoryRepairStoryPlan {
     storyId: string;
+    title: string;
     groups: ReadonlyArray<LifeStoryCategoryRepairGroup>;
 }
 
@@ -111,6 +112,7 @@ export function previewLifeStoryCategoryRepair(): LifeStoryCategoryRepairPreview
 
         mixedStories.push({
             storyId: story.id,
+            title: story.title,
             groups: [...groupsByCategory.entries()].map(([category, group]) => ({
                 category,
                 grouping: group.grouping,
@@ -169,7 +171,7 @@ export function formatLifeStoryCategoryRepairPreview(
     ];
 
     for (const story of preview.mixedStories) {
-        lines.push("", `История: ${story.storyId}`);
+        lines.push("", `История: ${story.title} (ID: ${story.storyId})`);
         for (const group of story.groups) {
             lines.push(
                 `  Категория: ${group.category} (${group.grouping})`,
