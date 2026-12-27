@@ -72,7 +72,12 @@ import {
 
 import {
     isCharacterAtRoomPurpose,
+    getCharacterLocation,
 } from "../world/movement";
+
+import {
+    getLocation,
+} from "../world/locations";
 
 import {
     getCharacterLocation,
@@ -80,6 +85,7 @@ import {
 
 import {
     changeRoomCleanliness,
+    getRoomCondition,
 } from "../world/roomConditions";
 
 /**
@@ -365,10 +371,60 @@ export function train(
  * Обычная энергия расходуется через advancePlayerTimeBy(),
  * а физиологическая усталость начисляется отдельно.
  */
+/** Сколько пунктов чистоты восстанавливает одна уборка. */
+const CLEANING_CLEANLINESS_GAIN = 15;
+
+/**
+ * Уборка текущего помещения.
+ *
+ * Убирать можно только зарегистрированные помещения.
+ * Если помещение уже чистое, действие не расходует время
+ * и ресурсы персонажа.
+ */
 export function clean(
     baseDurationMinutes: number,
     intensity: number = 1,
 ): void {
+    const characterLocation = getCharacterLocation("player");
+
+    if (!characterLocation) {
+        addNotification(
+            "Убирать можно только внутри помещения.",
+            "warning",
+        );
+        return;
+    }
+
+    const location = getLocation(
+        characterLocation.currentLocationId,
+    );
+
+    if (!location || location.type !== "room") {
+        addNotification(
+            "Убирать можно только внутри помещения.",
+            "warning",
+        );
+        return;
+    }
+
+    const roomCondition = getRoomCondition(location.id);
+
+    if (!roomCondition) {
+        addNotification(
+            "Для этого помещения ещё не настроено состояние чистоты.",
+            "warning",
+        );
+        return;
+    }
+
+    if (roomCondition.cleanliness >= 100) {
+        addNotification(
+            "Помещение уже чистое.",
+            "warning",
+        );
+        return;
+    }
+
     const character = getPlayerCharacter();
 
     // Рассчитываем фактическую продолжительность уборки.
@@ -403,6 +459,12 @@ export function clean(
         // Расход обычной энергии происходит автоматически.
         advancePlayerTimeBy(durationMinutes);
 
+        // Чистота меняется только после успешного завершения уборки.
+        const updatedRoomCondition = changeRoomCleanliness(
+            location.id,
+            CLEANING_CLEANLINESS_GAIN,
+        );
+
         const updatedCharacter = getPlayerCharacter();
         const energySpent = Math.max(
             0,
@@ -412,6 +474,7 @@ export function clean(
         addNotification(
             [
                 "Уборка завершена.",
+                `Чистота помещения: ${updatedRoomCondition.cleanliness}%.`,
                 `Затрачено времени: ${durationMinutes} мин.`,
                 `Потрачено энергии: ${energySpent.toFixed(2)}.`,
                 `Физиологическая усталость: ${updatedCharacter.physicalFatigue.toFixed(2)}%.`,
