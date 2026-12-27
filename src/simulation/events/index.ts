@@ -10,3 +10,4 @@ export * from "./lifeStoryIntegrity";
 export * from "./lifeStoryQuality";
 export * from "./lifeStoryCompleteness";
 export * from "./lifeStoryDiagnostics";
+export * from "./lifeStoryRepairPreview";
