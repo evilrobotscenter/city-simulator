@@ -59,10 +59,41 @@ function runTests(): void {
 
     const success = repairLifeStories();
     assert(
+        success.before.quality.issues.filter(
+            (issue) => issue.code === "unrepresented_event",
+        ).length === 2,
+        "До ремонта оба события должны считаться непредставленными в автоматических историях.",
+    );
+    assert(
         success.status === "applied" &&
             success.eventsProcessed === 2 &&
             success.after.completeness.issues.length === 0,
         "Ремонт должен дополнить индивидуальную и общую автоматические истории.",
+    );
+    assert(
+        !success.after.quality.issues.some(
+            (issue) => issue.code === "unrepresented_event",
+        ),
+        "После ремонта не должно оставаться событий без автоматических историй.",
+    );
+    const repairedStories = getAllLifeStories();
+    assert(
+        repairedStories.some((story) =>
+            story.id === "auto:work:alice" &&
+            story.origin === "automatic" &&
+            story.participantIds.join(",") === "alice" &&
+            story.eventIds.includes("work-alice"),
+        ),
+        "Индивидуальное событие должно попасть в автоматическую рабочую историю участника.",
+    );
+    assert(
+        repairedStories.some((story) =>
+            story.id === "auto:relationships:alice|bob" &&
+            story.origin === "automatic" &&
+            story.participantIds.join(",") === "alice,bob" &&
+            story.eventIds.includes("meeting"),
+        ),
+        "Событие знакомства должно попасть в общую автоматическую историю обоих участников.",
     );
     assert(
         success.before.completeness.issues.length === 2 &&
@@ -96,11 +127,20 @@ function runTests(): void {
         "Отчёт должен показывать оставшиеся замечания качества.",
     );
     assert(
-        getAllLifeStories().some((story) => story.id === "manual-work" && story.origin === "manual") &&
-            getAllLifeStories().some((story) => story.id === "script-meeting" && story.origin === "script"),
-        "Ручная и сюжетная истории должны сохраниться.",
+        repairedStories.some((story) =>
+            story.id === "manual-work" &&
+            story.origin === "manual" &&
+            story.eventIds.join(",") === "work-alice",
+        ) &&
+            repairedStories.some((story) =>
+                story.id === "script-meeting" &&
+                story.origin === "script" &&
+                story.eventIds.join(",") === "meeting",
+            ),
+        "Ручная и сюжетная истории должны сохраниться без изменений.",
     );
-    console.log("Применение ремонта и повторная диагностика: OK");
+    console.log("Исправление непредставленных индивидуальных и общих событий: OK");
+    console.log("Повторная диагностика качества и полноты: OK");
     console.log("Сохранение ручных и сюжетных историй: OK");
 
     const noChanges = repairLifeStories();
