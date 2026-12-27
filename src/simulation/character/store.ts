@@ -23,8 +23,43 @@ import {
  * Единое хранилище персонажей.
  * Игрок и NPC используют одну модель состояния.
  * Положение в мире по-прежнему регистрируется отдельно.
+ *
+ * В хранилище и из него передаются независимые снимки состояния:
+ * вызывающий код не должен иметь возможности менять внутренние данные
+ * персонажа через сохранённую ссылку на объект или вложенный массив.
  */
 const characters = new Map<string, CharacterState>();
+
+/**
+ * CharacterState состоит из сериализуемых значений, массивов и обычных
+ * объектов. Рекурсивное копирование сохраняет эту модель без зависимости
+ * от structuredClone, отсутствующего в целевой библиотеке ES2020.
+ */
+function cloneValue<T>(value: T): T {
+    if (Array.isArray(value)) {
+        return value.map((item) => cloneValue(item)) as T;
+    }
+
+    if (value !== null && typeof value === "object") {
+        const clone: Record<string, unknown> = {};
+
+        for (const [key, nestedValue] of Object.entries(
+            value as Record<string, unknown>,
+        )) {
+            clone[key] = cloneValue(nestedValue);
+        }
+
+        return clone as T;
+    }
+
+    return value;
+}
+
+function cloneCharacterState(
+    character: CharacterState,
+): CharacterState {
+    return cloneValue(character);
+}
 
 function createPlayerCharacter(): CharacterState {
     initializeWorld();
@@ -45,33 +80,47 @@ function createPlayerCharacter(): CharacterState {
     return player;
 }
 
-/** Регистрирует нового персонажа, не изменяя существующие записи. */
+/** Регистрирует независимую копию персонажа, не изменяя существующие записи. */
 export function registerCharacter(
     character: CharacterState,
 ): void {
+    if (!character || typeof character !== "object") {
+        throw new Error("Для регистрации передано некорректное состояние персонажа.");
+    }
+
+    if (typeof character.id !== "string" || !character.id.trim()) {
+        throw new Error("У регистрируемого персонажа должен быть непустой ID.");
+    }
+
     if (characters.has(character.id)) {
         throw new Error(
             `Персонаж с ID "${character.id}" уже зарегистрирован.`,
         );
     }
 
-    registerCharacterGoals(character.id);
-    characters.set(character.id, character);
+    const characterSnapshot = cloneCharacterState(character);
+
+    registerCharacterGoals(characterSnapshot.id);
+    characters.set(characterSnapshot.id, characterSnapshot);
 }
 
-/** Возвращает персонажа по ID. */
+/** Возвращает независимый снимок персонажа по ID. */
 export function getCharacter(
     characterId: string,
 ): Readonly<CharacterState> | undefined {
-    return characters.get(characterId);
+    const character = characters.get(characterId);
+
+    return character
+        ? cloneCharacterState(character)
+        : undefined;
 }
 
-/** Возвращает список зарегистрированных персонажей. */
+/** Возвращает независимые снимки всех зарегистрированных персонажей. */
 export function getAllCharacters(): ReadonlyArray<Readonly<CharacterState>> {
-    return [...characters.values()];
+    return [...characters.values()].map(cloneCharacterState);
 }
 
-/** Обновляет состояние уже зарегистрированного персонажа. */
+/** Обновляет состояние зарегистрированного персонажа независимой копией. */
 export function updateCharacter(
     characterId: string,
     character: CharacterState,
@@ -88,7 +137,10 @@ export function updateCharacter(
         );
     }
 
-    characters.set(characterId, character);
+    characters.set(
+        characterId,
+        cloneCharacterState(character),
+    );
 }
 
 /** Удаляет NPC. Игрок удаляется только при полном сбросе симуляции. */
