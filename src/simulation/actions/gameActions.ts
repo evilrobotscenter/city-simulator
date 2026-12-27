@@ -81,8 +81,8 @@ import {
 
 import {
     changeRoomCleanliness,
-    changeRoomDirtyDishes,
     getRoomCondition,
+    useCleanDish,
 } from "../world/roomConditions";
 
 /**
@@ -486,10 +486,6 @@ export function clean(
 /** Сколько пунктов чистоты теряет кухня после приготовления одного блюда. */
 const COOKING_CLEANLINESS_LOSS = 2;
 
-/** Сколько единиц грязной посуды появляется после приготовления блюда. */
-const COOKING_DIRTY_DISHES_GAIN = 1;
-
-
 /**
  * Приготовление блюда по рецепту.
  *
@@ -539,6 +535,41 @@ export function cook(recipeId: string): void {
         return;
     }
 
+    // Если готовим на кухне, заранее проверяем её состояние и запас посуды.
+    // Это не позволяет потратить время и ингредиенты, если чистых тарелок нет.
+    const kitchenLocation = isAtKitchen
+        ? getCharacterLocation("player")
+        : undefined;
+    const kitchenLocationId = kitchenLocation?.currentLocationId;
+
+    if (isAtKitchen) {
+        if (!kitchenLocationId) {
+            addNotification(
+                "Не удалось определить кухню.",
+                "warning",
+            );
+            return;
+        }
+
+        const roomCondition = getRoomCondition(kitchenLocationId);
+
+        if (!roomCondition) {
+            addNotification(
+                "Для этой кухни ещё не настроено состояние помещения.",
+                "warning",
+            );
+            return;
+        }
+
+        if (roomCondition.cleanDishes <= 0) {
+            addNotification(
+                "На кухне нет чистой посуды. Сначала нужно вымыть посуду.",
+                "warning",
+            );
+            return;
+        }
+    }
+
     const durationMinutes = calculateCookingDuration(
         recipe.durationMinutes,
         character.needs.needs.energy,
@@ -564,21 +595,14 @@ export function cook(recipeId: string): void {
 
         // Загрязняем помещение только после успешного приготовления.
         // Простые блюда, приготовленные вне кухни, не меняют чистоту помещений.
-        if (isAtKitchen) {
-            const characterLocation = getCharacterLocation("player");
+        if (isAtKitchen && kitchenLocationId) {
+            changeRoomCleanliness(
+                kitchenLocationId,
+                -COOKING_CLEANLINESS_LOSS,
+            );
 
-            if (characterLocation) {
-                changeRoomCleanliness(
-                    characterLocation.currentLocationId,
-                    -COOKING_CLEANLINESS_LOSS,
-                );
-
-                // Использованная кухонная посуда ожидает отдельного мытья.
-                changeRoomDirtyDishes(
-                    characterLocation.currentLocationId,
-                    COOKING_DIRTY_DISHES_GAIN,
-                );
-            }
+            // После успешной готовки одна чистая единица становится грязной.
+            useCleanDish(kitchenLocationId);
         }
 
         updatePlayerCharacter({
