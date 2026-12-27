@@ -13,6 +13,40 @@ import {
 } from "../ai/goals/goalStore";
 
 import {
+    removeCharacterMotivationConflictContextFactors,
+    resetMotivationConflictContextStore,
+} from "../motivation/motivationConflictContextStore";
+
+import {
+    resetMotivationConflictContextEventHistoryStore,
+} from "../motivation/motivationConflictContextEventHistoryStore";
+
+import {
+    resetMotivationHistoryStore,
+} from "../motivation/motivationHistoryStore";
+
+import {
+    resetPersonalityFeatureHistoryStore,
+} from "../personality/personalityFeatureHistoryStore";
+
+import {
+    resetPersonalityFeatureEventProcessing,
+} from "../personality/personalityFeatureEventProcessing";
+
+import {
+    removeSchedule,
+    clearSchedules,
+} from "../schedule/scheduleStore";
+
+import {
+    resetLifeEventStore,
+} from "../events/lifeEventStore";
+
+import {
+    resetLifeStoryStore,
+} from "../events/lifeStoryStore";
+
+import {
     initializeWorld,
     registerCharacterLocation,
     clearCharacterLocations,
@@ -29,6 +63,12 @@ import {
  * персонажа через сохранённую ссылку на объект или вложенный массив.
  */
 const characters = new Map<string, CharacterState>();
+
+/**
+ * ID удалённого персонажа нельзя повторно использовать до полного сброса
+ * симуляции: исторические записи продолжают ссылаться на прежнего владельца.
+ */
+const retiredCharacterIds = new Set<string>();
 
 /**
  * CharacterState состоит из сериализуемых значений, массивов и обычных
@@ -98,6 +138,12 @@ export function registerCharacter(
         );
     }
 
+    if (retiredCharacterIds.has(character.id)) {
+        throw new Error(
+            `ID "${character.id}" принадлежит удалённому персонажу и зарезервирован до полного сброса симуляции.`,
+        );
+    }
+
     const characterSnapshot = cloneCharacterState(character);
 
     registerCharacterGoals(characterSnapshot.id);
@@ -153,9 +199,15 @@ export function removeCharacter(
         );
     }
 
+    if (characters.has(characterId)) {
+        retiredCharacterIds.add(characterId);
+    }
+
     characters.delete(characterId);
     unregisterCharacterLocation(characterId);
     removeCharacterGoals(characterId);
+    removeSchedule(characterId);
+    removeCharacterMotivationConflictContextFactors(characterId);
 }
 
 // Игрок остаётся доступен через прежние функции,
@@ -185,6 +237,21 @@ export function updatePlayerCharacter(
 export function resetPlayerCharacter(): void {
     clearCharacterLocations();
     characters.clear();
+    retiredCharacterIds.clear();
+
+    // Оперативные данные персонажей.
     resetGoalStore();
+    clearSchedules();
+    resetMotivationConflictContextStore();
+
+    // История очищается только при полном сбросе симуляции,
+    // но не при удалении отдельного NPC.
+    resetMotivationHistoryStore();
+    resetMotivationConflictContextEventHistoryStore();
+    resetPersonalityFeatureHistoryStore();
+    resetPersonalityFeatureEventProcessing();
+    resetLifeEventStore();
+    resetLifeStoryStore();
+
     characters.set("player", createPlayerCharacter());
 }
