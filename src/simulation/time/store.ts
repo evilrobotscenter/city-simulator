@@ -29,8 +29,25 @@ export function initializeGameTime(
     gameTimeState = createGameTimeState(startDate, startTime);
 }
 
+/** Возвращает игровое время как независимую копию состояния. */
 export function getGameTimeState(): Readonly<GameTimeState> {
-    return gameTimeState;
+    return {
+        clock: {
+            ...gameTimeState.clock,
+            date: { ...gameTimeState.clock.date },
+            time: { ...gameTimeState.clock.time },
+            startTime: { ...gameTimeState.clock.startTime },
+        },
+        gameDay: gameTimeState.gameDay,
+    };
+}
+
+/** Сбрасывает игровое время к стандартной начальной дате и времени. */
+export function resetGameTime(): void {
+    gameTimeState = createGameTimeState(
+        DEFAULT_START_DATE,
+        DEFAULT_START_TIME,
+    );
 }
 
 export function advanceGameTimeBy(minutes: number): void {
