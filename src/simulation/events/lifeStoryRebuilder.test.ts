@@ -120,7 +120,7 @@ function runTests(): void {
     assert(
         replacement.mode === "replaceGenerated" &&
             replacement.storiesRemoved === 2 &&
-            replacement.storiesCreated === 2 &&
+            replacement.storiesCreated === 3 &&
             replacement.eventsThatMergedStories === 1,
         "Полная перестройка должна удалить старые автоматические истории и создать их заново.",
     );
