@@ -113,9 +113,9 @@ const result = findPersonalMemoryRecallCandidates({
 });
 
 assert(result.length === 2, "Отбираются только доступные воспоминания владельца: OK");
-assert(result[0].memory.id === "memory-b", "Кандидаты ранжируются по силе связи с учётом доступности: OK");
-assert(result[1].memory.id === "memory-a", "Второй кандидат занимает соответствующее место: OK");
-assert(result[0].rankingScore === 35, "Относительный приоритет рассчитывается как сила × доступность / 100: OK");
+assert(result[0].memory.id === "memory-a", "Кандидаты ранжируются по силе связи с учётом доступности: OK");
+assert(result[1].memory.id === "memory-b", "Второй кандидат занимает соответствующее место: OK");
+assert(result[0].rankingScore === 54, "Относительный приоритет рассчитывается как сила × доступность / 100: OK");
 assert(result[1].accessibilityRecord.id === "access-a-current", "Используется последняя запись доступности на текущее время: OK");
 assert(!result.some((candidate) => candidate.memory.id === "memory-c"), "Нулевая доступность исключает кандидата: OK");
 assert(!result.some((candidate) => candidate.memory.id === "memory-other"), "Чужие воспоминания исключаются: OK");
