@@ -72,7 +72,7 @@ const recalled = selectPersonalMemoryRecallCandidate({
     selectionRoll: 0,
 });
 assert(recalled?.candidate.memory.id === "memory-a", "Успешное извлечение выбирает кандидата по весу: OK");
-assert(recalled.recallChance === 43.2, "Шанс зависит от лучшего приоритета и настройки максимума: OK");
+assert(recalled?.recallChance === 43.2, "Шанс зависит от лучшего приоритета и настройки максимума: OK");
 
 const lowerWeightedCandidate = selectPersonalMemoryRecallCandidate({
     candidates,
