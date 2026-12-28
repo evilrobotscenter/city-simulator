@@ -65,7 +65,14 @@ const initialMinor = createPersonalMemoryDetailFragmentRetentionRecord(
 const afterHalfLife = calculatePersonalMemoryDetailFragmentForgetting(
     memory, detail, core, initial, 310, settings,
 );
-assert(Math.abs(afterHalfLife.retention - 50) < 0.000001, "Экспоненциальное снижение за эффективный период полуснижения: OK");
+assert(
+    Math.abs(afterHalfLife.effectiveHalfLifeMinutes - 330) < 0.000001,
+    "Эффективный период учитывает важность и эмоции: OK",
+);
+assert(
+    Math.abs(afterHalfLife.retention - 100 * Math.pow(2, -200 / 330)) < 0.000001,
+    "Экспоненциальное снижение за прошедшее время: OK",
+);
 assert(afterHalfLife.elapsedMinutes === 200, "Расчёт прошедшего времени: OK");
 
 const minorResult = calculatePersonalMemoryDetailFragmentForgetting(
