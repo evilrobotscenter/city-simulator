@@ -4,3 +4,4 @@ export * from "./perceptionRecord";
 export * from "./perceptionInterpretation";
 export * from "./informationClaimOrigin";
 export * from "./informationAssessment";
+export * from "./sourceReliabilityAssessment";
