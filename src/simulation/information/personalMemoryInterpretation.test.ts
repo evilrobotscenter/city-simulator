@@ -48,7 +48,7 @@ const revised = createPersonalMemoryInterpretation(
 );
 assert(revised.previousInterpretationId === first.id, "Связь с предыдущей интерпретацией: OK");
 assert(revised.interpretation !== first.interpretation, "Содержание интерпретации может измениться: OK");
-assert(first.interpretation.includes("дружбы"), "Предыдущая интерпретация остаётся неизменной: OK");
+assert(first.interpretation === "Он помог мне, потому что дорожит нашей дружбой.", "Предыдущая интерпретация остаётся неизменной: OK");
 assert(
     revised.revisionReason === "Позже выяснились обстоятельства его поступка.",
     "Сохранение причины пересмотра: OK",
