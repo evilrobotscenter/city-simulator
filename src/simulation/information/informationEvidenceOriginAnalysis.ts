@@ -109,7 +109,7 @@ export function analyzeInformationVerificationEvidenceOrigins(
         if (recordsById.has(record.id)) {
             throw new Error("Набор происхождения содержит повторяющиеся ID.");
         }
-        if (record.parentProvenanceIds.some((id) => typeof id !== "string" || !id.trim())) {
+        if (record.parentProvenanceIds.some((id: unknown) => typeof id !== "string" || !id.trim())) {
             throw new Error("Список родителей содержит пустой или некорректный ID.");
         }
         if (new Set(record.parentProvenanceIds).size !== record.parentProvenanceIds.length) {
