@@ -8,3 +8,4 @@ export * from "./sourceReliabilityAssessment";
 export * from "./informationVerification";
 export * from "./informationKnowledgeRecord";
 export * from "./informationMessage";
+export * from "./messageDelivery";
