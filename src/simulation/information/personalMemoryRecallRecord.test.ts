@@ -24,6 +24,7 @@ const memory = createPersonalMemoryRecord({
     formedAtMinute: 120,
     importance: 70,
     emotionalValence: 40,
+    emotionalIntensity: 60,
     summary: "Персонаж впервые встретился с будущим другом.",
 });
 
@@ -123,7 +124,8 @@ assert(
     memory.id === memorySnapshot.id &&
     memory.summary === memorySnapshot.summary &&
     memory.importance === memorySnapshot.importance &&
-    memory.emotionalValence === memorySnapshot.emotionalValence,
+    memory.emotionalValence === memorySnapshot.emotionalValence &&
+    memory.emotionalIntensity === memorySnapshot.emotionalIntensity,
     "Извлечение не изменяет исходное воспоминание: OK",
 );
 
