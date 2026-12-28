@@ -228,6 +228,7 @@ function runTests(): void {
         retractionIntegrity.isValid,
         "Ссылки на отозванные события должны быть предупреждениями, а не ошибками целостности.",
     );
+    console.log("Исключение отозванных событий и сохранность ручных/сюжетных историй: OK");
 
     resetLifeEventStore();
     resetLifeStoryStore();
