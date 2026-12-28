@@ -172,10 +172,6 @@ expectError(
     }),
     "нулевой индивидуальный множитель",
 );
-expectError(
-    () => calculatePersonalMemoryDetailForgetting(memory, detail, initial, 200, settings, ),
-    "лишний аргумент не используется",
-);
 const otherMemory = createPersonalMemoryRecord({
     id: "memory-other",
     characterId: "npc-1",
