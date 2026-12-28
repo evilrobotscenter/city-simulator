@@ -148,6 +148,10 @@ export function createPersonalMemoryDetailFragmentDistortionRecord(
         throw new Error("Искажение не может произойти раньше исходной реконструкции.");
     }
 
+    if (input.id.trim() === reconstruction.id.trim()) {
+        throw new Error("ID записи искажения должен отличаться от ID исходной реконструкции.");
+    }
+
     if (previousDistortion !== undefined) {
         if (
             !previousDistortion ||
@@ -173,8 +177,8 @@ export function createPersonalMemoryDetailFragmentDistortionRecord(
         ) {
             throw new Error("Предыдущая версия искажения не принадлежит этой реконструкции или нарушена хронология.");
         }
-            if (input.id.trim() === previousDistortion.id || input.id.trim() === reconstruction.id) {
-            throw new Error("ID новой записи искажения должен отличаться от исходной реконструкции и предыдущей версии.");
+        if (input.id.trim() === previousDistortion.id) {
+            throw new Error("ID новой записи искажения должен отличаться от предыдущей версии.");
         }
     }
 
