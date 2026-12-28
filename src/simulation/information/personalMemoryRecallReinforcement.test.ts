@@ -107,9 +107,10 @@ expectError(
     ),
     "извлечение раньше формирования воспоминания",
 );
+const laterRecord = { ...reinforced, recordedAtMinute: 151 };
 expectError(
     () => createPersonalMemoryRecallReinforcementRecord(
-        memory, reinforced, recall, settings, "bad-order",
+        memory, laterRecord, recall, settings, "bad-order",
     ),
     "извлечение раньше последней записи доступности",
 );
