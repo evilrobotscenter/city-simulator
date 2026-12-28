@@ -29,7 +29,10 @@ export interface PersonalMemoryDetailRecallRecord {
     detailId: string;
     memoryId: string;
     characterId: string;
+    /** Снимок, от которого рассчитывалась актуальная сохранность. */
     retentionRecordId: string;
+    /** Расчётная сохранность детали непосредственно в момент извлечения, 0..100. */
+    retentionAtRecall: number;
     recalledAtMinute: number;
     outcome: PersonalMemoryDetailRecallOutcome;
     recalledContent?: string;
@@ -41,6 +44,8 @@ export interface CreatePersonalMemoryDetailRecallRecordInput {
     id: string;
     outcome: PersonalMemoryDetailRecallOutcome;
     recalledContent?: string;
+    /** Расчётная сохранность на момент извлечения, а не значение старого снимка. */
+    retentionAtRecall: number;
     confidence: number;
 }
 
@@ -130,6 +135,13 @@ export function createPersonalMemoryDetailRecallRecord(
         throw new Error("Указан неизвестный результат воспроизведения детали.");
     }
     if (
+        !Number.isFinite(input.retentionAtRecall) ||
+        input.retentionAtRecall < 0 ||
+        input.retentionAtRecall > 100
+    ) {
+        throw new Error("Сохранность детали на момент извлечения должна быть числом от 0 до 100.");
+    }
+    if (
         !Number.isFinite(input.confidence) ||
         input.confidence < 0 ||
         input.confidence > 100
@@ -157,6 +169,7 @@ export function createPersonalMemoryDetailRecallRecord(
         memoryId: memory.id.trim(),
         characterId: memory.characterId.trim(),
         retentionRecordId: retention.id.trim(),
+        retentionAtRecall: input.retentionAtRecall,
         recalledAtMinute: recall.recalledAtMinute,
         outcome: input.outcome,
         ...(input.recalledContent === undefined
