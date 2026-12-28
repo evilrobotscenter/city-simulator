@@ -42,7 +42,7 @@ export interface LifeStoryQualityReport {
  */
 export function inspectLifeStoryQuality(): LifeStoryQualityReport {
     const stories = getAllLifeStories();
-    const events = getAllLifeEvents();
+    const events = getAllLifeEvents().filter((event) => event.status === "active");
     const automaticStories = stories.filter(
         (story) => story.origin === "automatic",
     );
@@ -55,7 +55,7 @@ export function inspectLifeStoryQuality(): LifeStoryQualityReport {
 
         for (const eventId of story.eventIds) {
             const event = eventsById.get(eventId);
-            if (!event) continue;
+            if (!event || event.status === "retracted") continue;
 
             representedEventIds.add(eventId);
             categories.add(getLifeStoryGroupingCategory(event.type));
