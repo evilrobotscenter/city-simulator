@@ -62,6 +62,7 @@ assert(full.recallRecordId === recall.id, "Связь с конкретным и
 assert(full.detailId === detail.id, "Связь с исходной деталью: OK");
 assert(full.retentionRecordId === retention.id, "Фиксация использованного снимка сохранности: OK");
 assert(full.outcome === "recalled", "Полное воспроизведение: OK");
+assert(full.retentionAtRecall === 60, "Сохраняется расчётная сохранность на момент извлечения: OK");
 
 const partial = createPersonalMemoryDetailRecallRecord(
     memory, detail, recall, retention,
@@ -120,6 +121,16 @@ expectError(
         confidence: 50,
     }),
     "неизвестный результат",
+);
+expectError(
+    () => createPersonalMemoryDetailRecallRecord(memory, detail, recall, retention, {
+        id: "bad-retention-at-recall",
+        outcome: "recalled",
+        retentionAtRecall: 101,
+        recalledContent: "Текст",
+        confidence: 50,
+    }),
+    "сохранность на момент извлечения вне диапазона",
 );
 expectError(
     () => createPersonalMemoryDetailRecallRecord(memory, detail, recall, retention, {
