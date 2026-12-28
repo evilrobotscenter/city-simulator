@@ -14,3 +14,4 @@ export * from "./messageKnowledgeAcquisition";
 export * from "./personalMemoryRecord";
 export * from "./personalMemoryInterpretation";
 export * from "./personalMemoryRecallRecord";
+export * from "./personalMemoryAccessibilityRecord";
