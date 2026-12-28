@@ -140,7 +140,7 @@ expectError(
 expectError(
     () => revisePersonalMemoryDetailFragmentRetentionRecord(
         memory, detail, core, initial,
-        { id: "same-id", retentionChange: -1, recordedAtMinute: 120, changeReason: "forgetting" },
+        { id: "core-retention-1", retentionChange: -1, recordedAtMinute: 120, changeReason: "forgetting" },
     ),
     "повторный ID",
 );
