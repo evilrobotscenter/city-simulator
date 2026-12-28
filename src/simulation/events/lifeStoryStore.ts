@@ -244,6 +244,11 @@ export function addLifeEventToStory(
             `Жизненное событие с ID "${normalizedEventId}" не найдено.`,
         );
     }
+    if (newEvent.status === "retracted") {
+        throw new Error(
+            `Отозванное событие "${normalizedEventId}" нельзя добавлять в жизненную историю.`,
+        );
+    }
 
     const existingEvents = story.eventIds.map((existingEventId) => {
         const event = getLifeEventById(existingEventId);
