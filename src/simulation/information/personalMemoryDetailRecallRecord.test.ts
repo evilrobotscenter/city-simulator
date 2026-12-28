@@ -53,6 +53,7 @@ const full = createPersonalMemoryDetailRecallRecord(
     {
         id: "detail-recall-1",
         outcome: "recalled",
+        retentionAtRecall: 60,
         recalledContent: "Друг предложил поехать за город.",
         confidence: 85,
     },
@@ -67,6 +68,7 @@ const partial = createPersonalMemoryDetailRecallRecord(
     {
         id: "detail-recall-2",
         outcome: "partially_recalled",
+        retentionAtRecall: 60,
         recalledContent: "Кажется, он предлагал куда-то поехать вместе.",
         confidence: 45,
     },
@@ -79,6 +81,7 @@ const unavailable = createPersonalMemoryDetailRecallRecord(
     {
         id: "detail-recall-3",
         outcome: "not_recalled",
+        retentionAtRecall: 60,
         confidence: 0,
     },
 );
@@ -89,6 +92,7 @@ const trimmed = createPersonalMemoryDetailRecallRecord(
     {
         id: " detail-recall-trimmed ",
         outcome: "recalled",
+        retentionAtRecall: 60,
         recalledContent: "  Он предложил поехать вместе.  ",
         confidence: 100,
     },
@@ -101,6 +105,7 @@ expectError(
     () => createPersonalMemoryDetailRecallRecord(memory, detail, recall, retention, {
         id: " ",
         outcome: "recalled",
+        retentionAtRecall: 60,
         recalledContent: "Текст",
         confidence: 50,
     }),
@@ -119,6 +124,7 @@ expectError(
     () => createPersonalMemoryDetailRecallRecord(memory, detail, recall, retention, {
         id: "bad-confidence",
         outcome: "recalled",
+        retentionAtRecall: 60,
         recalledContent: "Текст",
         confidence: 101,
     }),
@@ -136,6 +142,7 @@ expectError(
     () => createPersonalMemoryDetailRecallRecord(memory, detail, recall, retention, {
         id: "empty-content",
         outcome: "recalled",
+        retentionAtRecall: 60,
         recalledContent: " ",
         confidence: 80,
     }),
@@ -160,6 +167,7 @@ expectError(
     () => createPersonalMemoryDetailRecallRecord(memory, detail, recall, futureRetention, {
         id: "future-snapshot",
         outcome: "recalled",
+        retentionAtRecall: 60,
         recalledContent: "Текст",
         confidence: 80,
     }),
@@ -200,6 +208,7 @@ expectError(
         {
             id: "wrong-owner",
             outcome: "recalled",
+            retentionAtRecall: 60,
             recalledContent: "Парк.",
             confidence: 50,
         },
@@ -216,6 +225,7 @@ const snapshot = {
 createPersonalMemoryDetailRecallRecord(memory, detail, recall, retention, {
     id: "detail-recall-immutable",
     outcome: "partially_recalled",
+    retentionAtRecall: 60,
     recalledContent: "Он что-то предложил.",
     confidence: 35,
 });
