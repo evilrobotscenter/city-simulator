@@ -15,7 +15,7 @@ import {
     registerLifeStoryIdRedirect,
     resetLifeStoryStore,
 } from "./lifeStoryStore";
-import { addLifeEvent, getLifeEventById, resetLifeEventStore } from "./lifeEventStore";
+import { addLifeEvent, getLifeEventById, retractLifeEvent, resetLifeEventStore } from "./lifeEventStore";
 import type { LifeEventInput } from "./lifeEvent";
 import type { LifeStoryInput } from "./lifeStory";
 
@@ -298,6 +298,15 @@ function runTests(): void {
         occurredAtMinute: 100,
         description: "Событие с тем же временем.",
     }));
+    addLifeEvent(makeEvent({
+        id: "event-retracted",
+        occurredAtMinute: 125,
+        description: "Событие, которое будет отозвано.",
+    }));
+    assert(
+        retractLifeEvent("event-retracted", "Сведения оказались недостоверными.", 130),
+        "Тестовое событие должно отзываться.",
+    );
 
     addLifeStory(makeStory({
         id: "mutable-story",
@@ -326,7 +335,16 @@ function runTests(): void {
         () => addLifeEventToStory("mutable-story", "missing-event"),
         "Добавление неизвестного события должно отклоняться.",
     );
+    assertThrows(
+        () => addLifeEventToStory("mutable-story", "event-retracted"),
+        "Отозванное событие нельзя добавлять в историю через прямой API хранилища.",
+    );
+    assert(
+        !getLifeStoryById("mutable-story")?.eventIds.includes("event-retracted"),
+        "После отказа отозванное событие не должно появиться в истории.",
+    );
     console.log("Добавление событий и хронологическая сортировка: OK");
+    console.log("Защита прямого API от отозванных событий: OK");
 
     assert(
         removeLifeEventFromStory("mutable-story", "event-middle"),
