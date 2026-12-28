@@ -10,3 +10,4 @@ export * from "./informationKnowledgeRecord";
 export * from "./informationMessage";
 export * from "./messageDelivery";
 export * from "./messageExposureRecord";
+export * from "./messageKnowledgeAcquisition";
