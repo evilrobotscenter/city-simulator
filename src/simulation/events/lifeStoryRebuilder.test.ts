@@ -1,5 +1,5 @@
 import type { LifeEventInput } from "./lifeEvent";
-import { addLifeEvent, resetLifeEventStore } from "./lifeEventStore";
+import { addLifeEvent, resetLifeEventStore, retractLifeEvent } from "./lifeEventStore";
 import {
     addLifeStory,
     getAllLifeStories,
@@ -161,6 +161,72 @@ function runTests(): void {
         getLifeStoryById("manual-alice")?.eventIds.join(",") === "job-alice" &&
             getLifeStoryById("script-alice-carol")?.eventIds.join(",") === "meet-ac",
         "Диагностика после перестройки должна подтвердить сохранность ручной и сюжетной истории.",
+    );
+
+    resetLifeEventStore();
+    resetLifeStoryStore();
+
+    // Отозванное событие исключается из автоматических историй,
+    // но ручные и сюжетные истории сохраняют исходные ссылки.
+    addLifeEvent(makeEvent("retracted-job", "got_job", 10, ["alice"]));
+    addLifeEvent(makeEvent("active-job", "got_job", 20, ["alice"]));
+    addLifeStory({
+        id: "manual-retracted-event",
+        title: "Ручная история с отозванным событием",
+        description: "Ссылка сохраняется для истории и диагностики.",
+        participantIds: ["alice"],
+        eventIds: ["retracted-job"],
+        origin: "manual",
+    });
+    addLifeStory({
+        id: "script-retracted-event",
+        title: "Сюжетная история с отозванным событием",
+        description: "Сценарная запись не переписывается автоматически.",
+        participantIds: ["alice"],
+        eventIds: ["retracted-job"],
+        origin: "script",
+    });
+
+    assert(
+        retractLifeEvent("retracted-job", "Событие признано ошибочным.", 30),
+        "Событие должно успешно отзываться.",
+    );
+
+    const retractionRebuild = rebuildAutomaticLifeStories({
+        mode: "replaceGenerated",
+    });
+    const automaticWorkStory = getLifeStoryById("auto:work:alice");
+
+    assert(
+        retractionRebuild.eventsProcessed === 1 &&
+            retractionRebuild.eventsSkipped === 1,
+        "Перестройка должна обработать активное событие и пропустить отозванное.",
+    );
+    assert(
+        automaticWorkStory?.eventIds.join(",") === "active-job",
+        "Автоматическая история не должна содержать отозванное событие.",
+    );
+    assert(
+        getLifeStoryById("manual-retracted-event")?.eventIds.join(",") === "retracted-job" &&
+            getLifeStoryById("script-retracted-event")?.eventIds.join(",") === "retracted-job",
+        "Ручная и сюжетная истории должны сохранить исходные ссылки без изменений.",
+    );
+
+    const retractionIntegrity = inspectLifeStoryIntegrity();
+    const retractedWarnings = retractionIntegrity.issues.filter(
+        (issue) => issue.code === "retracted_event_in_story",
+    );
+    assert(
+        retractedWarnings.length === 2 &&
+            retractedWarnings.every((issue) =>
+                issue.storyId === "manual-retracted-event" ||
+                issue.storyId === "script-retracted-event"
+            ),
+        "Диагностика должна предупредить об отозванном событии в ручной и сюжетной историях.",
+    );
+    assert(
+        retractionIntegrity.isValid,
+        "Ссылки на отозванные события должны быть предупреждениями, а не ошибками целостности.",
     );
 
     resetLifeEventStore();
