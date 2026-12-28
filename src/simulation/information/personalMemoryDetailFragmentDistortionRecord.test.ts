@@ -59,6 +59,18 @@ assert(second.reconstructionRecordId === first.reconstructionRecordId, "Вся �
 
 expectError(
     () => createPersonalMemoryDetailFragmentDistortionRecord(reconstruction, {
+        id: reconstruction.id,
+        distortionType: "other",
+        trigger: "other",
+        distortedContent: "Другая версия содержания.",
+        confidence: 50,
+        distortedAtMinute: 120,
+    }),
+    "ID совпадает с исходной реконструкцией",
+);
+
+expectError(
+    () => createPersonalMemoryDetailFragmentDistortionRecord(reconstruction, {
         id: "distortion-no-change",
         distortionType: "other",
         trigger: "other",
