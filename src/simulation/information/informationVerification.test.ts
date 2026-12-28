@@ -41,22 +41,24 @@ assert(
     "Неубедительная проверка может не иметь свидетельств: OK",
 );
 
+const evidenceInput = [" provenance-3 "];
 const copiedEvidence = createInformationVerification({
     id: "verification-3",
     claimId: "claim-2",
     verifierCharacterId: "npc-3",
     method: "document_review",
     outcome: "contradicted",
-    evidenceProvenanceIds: [" provenance-3 "],
+    evidenceProvenanceIds: evidenceInput,
     verifiedAtMinute: 150,
 });
 assert(
     copiedEvidence.evidenceProvenanceIds[0] === "provenance-3",
     "Нормализация ID свидетельств: OK",
 );
+evidenceInput[0] = "changed";
 assert(
-    copiedEvidence.evidenceProvenanceIds !== (["provenance-3"] as string[]),
-    "Создание отдельного массива свидетельств: OK",
+    copiedEvidence.evidenceProvenanceIds[0] === "provenance-3",
+    "Входной массив не изменяет созданную запись: OK",
 );
 
 for (const [label, input] of [
