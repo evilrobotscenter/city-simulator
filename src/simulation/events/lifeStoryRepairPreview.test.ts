@@ -1,5 +1,5 @@
 import type { LifeEventInput } from "./lifeEvent";
-import { addLifeEvent, resetLifeEventStore } from "./lifeEventStore";
+import { addLifeEvent, retractLifeEvent, resetLifeEventStore } from "./lifeEventStore";
 import {
     addLifeStory,
     getAllLifeStories,
@@ -36,6 +36,17 @@ function runTests(): void {
 
     addLifeEvent(makeEvent("work-alice", "got_job", 10, ["alice"]));
     addLifeEvent(makeEvent("meet-alice-bob", "met_person", 20, ["alice", "bob"]));
+    addLifeEvent(makeEvent("retracted-work", "got_job", 30, ["alice"]));
+    retractLifeEvent("retracted-work", "Событие отозвано.", 40);
+
+    addLifeStory({
+        id: "automatic-with-retracted",
+        title: "Автоматическая история",
+        description: "Содержит отозванное событие.",
+        participantIds: ["alice"],
+        eventIds: ["retracted-work"],
+        origin: "automatic",
+    });
 
     // Эти истории не должны засчитываться как автоматическое покрытие.
     addLifeStory({
@@ -91,6 +102,12 @@ function runTests(): void {
             item.participantIds.join(",") === "alice,bob",
         ),
         "Для непредставленного события отношений должен быть указан общий план со всеми участниками.",
+    );
+    assert(
+        preview.retractedReferences.length === 1 &&
+            preview.retractedReferences[0].storyId === "automatic-with-retracted" &&
+            preview.retractedReferences[0].eventId === "retracted-work",
+        "План должен отдельно обнаруживать отозванные ссылки в автоматических историях.",
     );
     assert(
         preview.changesApplied === false &&
