@@ -12,6 +12,7 @@ const baseInput: CreatePersonalMemoryRecordInput = {
     formedAtMinute: 100,
     importance: 75,
     emotionalValence: 60,
+    emotionalIntensity: 65,
     summary: "Персонаж провёл приятный вечер с другом.",
 };
 
@@ -54,10 +55,14 @@ const negativeMemory = createPersonalMemoryRecord({
     emotionalValence: -85,
     importance: 100,
 });
-if (negativeMemory.emotionalValence !== -85 || negativeMemory.importance !== 100) {
+if (negativeMemory.emotionalValence !== -85 || negativeMemory.emotionalIntensity !== 65 || negativeMemory.importance !== 100) {
     throw new Error("Некорректно сохранены субъективные оценки.");
 }
-console.log("Субъективная важность и эмоциональная окраска: OK");
+const intenseMemory = createPersonalMemoryRecord({ ...baseInput, id: "memory-intense", emotionalIntensity: 100 });
+if (intenseMemory.emotionalIntensity !== 100) {
+    throw new Error("Не сохранена эмоциональная интенсивность.");
+}
+console.log("Субъективная важность, эмоциональная окраска и интенсивность: OK");
 
 const trimmed = createPersonalMemoryRecord({
     ...baseInput,
@@ -77,6 +82,8 @@ expectError(() => createPersonalMemoryRecord({ ...baseInput, occurredAtMinute: -
 expectError(() => createPersonalMemoryRecord({ ...baseInput, formedAtMinute: 99 }), "формирование раньше события");
 expectError(() => createPersonalMemoryRecord({ ...baseInput, importance: 101 }), "важность вне диапазона");
 expectError(() => createPersonalMemoryRecord({ ...baseInput, emotionalValence: -101 }), "эмоциональная окраска вне диапазона");
+expectError(() => createPersonalMemoryRecord({ ...baseInput, emotionalIntensity: -1 }), "отрицательная эмоциональная интенсивность");
+expectError(() => createPersonalMemoryRecord({ ...baseInput, emotionalIntensity: 101 }), "эмоциональная интенсивность выше максимума");
 expectError(() => createPersonalMemoryRecord({ ...baseInput, summary: " " }), "пустое содержание");
 console.log("Валидация полей и временной последовательности: OK");
 
