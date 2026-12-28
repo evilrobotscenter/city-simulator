@@ -168,6 +168,7 @@ export function createPersonalMemoryDetailReconstructionRecord(
     }
 
     const recallsByFragmentId = new Map<string, PersonalMemoryDetailFragmentRecallRecord>();
+    const fragmentRecallIds = new Set<string>();
     for (const fragmentRecall of fragmentRecalls) {
         if (
             !fragmentRecall ||
@@ -190,6 +191,10 @@ export function createPersonalMemoryDetailReconstructionRecord(
         ) {
             throw new Error("Результат попытки извлечения не соответствует текущей детали.");
         }
+        if (fragmentRecallIds.has(fragmentRecall.id)) {
+            throw new Error("ID результатов извлечения фрагментов должны быть уникальными.");
+        }
+        fragmentRecallIds.add(fragmentRecall.id);
         if (!fragmentsById.has(fragmentRecall.fragmentId)) {
             throw new Error("Результат извлечения ссылается на отсутствующий фрагмент.");
         }
@@ -203,6 +208,7 @@ export function createPersonalMemoryDetailReconstructionRecord(
     }
 
     const reconstructionsByRecallId = new Map<string, PersonalMemoryDetailFragmentReconstructionRecord>();
+    const reconstructionIds = new Set<string>();
     for (const reconstruction of reconstructions) {
         if (
             !reconstruction ||
@@ -226,6 +232,10 @@ export function createPersonalMemoryDetailReconstructionRecord(
         ) {
             throw new Error("Реконструкция фрагмента не соответствует текущей детали.");
         }
+        if (reconstructionIds.has(reconstruction.id)) {
+            throw new Error("ID реконструкций фрагментов должны быть уникальными в рамках сборки.");
+        }
+        reconstructionIds.add(reconstruction.id);
         const fragmentRecall = fragmentRecalls.find(
             (candidate) => candidate.id === reconstruction.fragmentRecallRecordId,
         );
