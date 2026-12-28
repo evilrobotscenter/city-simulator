@@ -1,5 +1,5 @@
 import type { LifeEventInput } from "./lifeEvent";
-import { addLifeEvent, resetLifeEventStore } from "./lifeEventStore";
+import { addLifeEvent, retractLifeEvent, resetLifeEventStore } from "./lifeEventStore";
 import {
     addLifeStory,
     getAllLifeStories,
@@ -208,6 +208,77 @@ function runTests(): void {
         "После отката диагностика должна совпадать с исходным покрытием.",
     );
     console.log("Полный откат при частичной ошибке ремонта: OK");
+
+    reset();
+    addLifeEvent(makeEvent("active-work", "got_job", 10, ["alice"]));
+    addLifeEvent(makeEvent("retracted-work", "got_job", 20, ["alice"]));
+    addLifeEvent(makeEvent("retracted-only", "got_job", 30, ["bob"]));
+    retractLifeEvent("retracted-work", "Сведения о событии ошибочны.", 40);
+    retractLifeEvent("retracted-only", "Сведения о событии ошибочны.", 40);
+
+    addLifeStory({
+        id: "automatic-mixed",
+        title: "Автоматическая история",
+        description: "Содержит активное и отозванное события.",
+        participantIds: ["alice"],
+        eventIds: ["active-work", "retracted-work"],
+        origin: "automatic",
+    });
+    addLifeStory({
+        id: "automatic-retracted-only",
+        title: "История только с отозванным событием",
+        description: "После очистки станет пустой.",
+        participantIds: ["bob"],
+        eventIds: ["retracted-only"],
+        origin: "automatic",
+    });
+    addLifeStory({
+        id: "manual-retracted",
+        title: "Ручная история",
+        description: "Ручные записи не переписываются автоматически.",
+        participantIds: ["alice"],
+        eventIds: ["retracted-work"],
+        origin: "manual",
+    });
+
+    const cleanup = repairLifeStories();
+    const cleanedStories = getAllLifeStories();
+    assert(
+        cleanup.status === "applied" &&
+            cleanup.report.retractedReferencesRemoved === 2 &&
+            cleanup.report.automaticStoriesRemoved === 1,
+        "Ремонт должен удалить две автоматические ссылки и пустую автоматическую историю.",
+    );
+    assert(
+        cleanedStories.some((story) =>
+            story.id === "automatic-mixed" &&
+            story.eventIds.join(",") === "active-work" &&
+            story.participantIds.join(",") === "alice",
+        ),
+        "При очистке смешанной истории должны сохраниться активное событие и участники.",
+    );
+    assert(
+        !cleanedStories.some((story) => story.id === "automatic-retracted-only"),
+        "Автоматическая история, состоящая только из отозванного события, должна удаляться.",
+    );
+    assert(
+        cleanedStories.some((story) =>
+            story.id === "manual-retracted" &&
+            story.eventIds.join(",") === "retracted-work",
+        ) &&
+            cleanup.after.integrity.issues.some((issue) =>
+                issue.code === "retracted_event_in_story" &&
+                issue.storyId === "manual-retracted",
+            ),
+        "Ручная история должна остаться нетронутой, а диагностика — сохранить предупреждение.",
+    );
+    assert(
+        cleanup.after.integrity.isValid,
+        "Оставшееся предупреждение в ручной истории не должно превращаться в ошибку целостности.",
+    );
+    console.log("Очистка отозванных событий в автоматических историях: OK");
+    console.log("Сохранение активных событий и участников: OK");
+    console.log("Сохранение ручных историй с диагностическим предупреждением: OK");
 
     reset();
     const empty = repairLifeStories();
