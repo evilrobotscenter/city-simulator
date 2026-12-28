@@ -15,3 +15,4 @@ export * from "./personalMemoryRecord";
 export * from "./personalMemoryInterpretation";
 export * from "./personalMemoryRecallRecord";
 export * from "./personalMemoryAccessibilityRecord";
+export * from "./personalMemoryForgetting";
