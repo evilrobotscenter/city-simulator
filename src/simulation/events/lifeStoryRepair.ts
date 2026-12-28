@@ -2,7 +2,12 @@ import { getAllLifeEvents } from "./lifeEventStore";
 import { buildLifeStoriesForEvent, type LifeStoryBuildResult } from "./lifeStoryBuilder";
 import { inspectLifeStoryDiagnostics, type LifeStoryDiagnosticsReport } from "./lifeStoryDiagnostics";
 import { previewLifeStoryRepair } from "./lifeStoryRepairPreview";
-import { withLifeStoryStoreTransaction } from "./lifeStoryStore";
+import {
+    getLifeStoryById,
+    removeLifeEventFromStory,
+    removeLifeStory,
+    withLifeStoryStoreTransaction,
+} from "./lifeStoryStore";
 
 export type LifeStoryRepairStatus =
     | "applied"
@@ -21,6 +26,8 @@ export interface LifeStoryRepairReport {
     qualityIssuesRemaining: number;
     coverageBefore: number;
     coverageAfter: number;
+    retractedReferencesRemoved: number;
+    automaticStoriesRemoved: number;
 }
 
 export interface LifeStoryRepairResult {
@@ -38,6 +45,8 @@ function createRepairReport(
     after: LifeStoryDiagnosticsReport,
     eventsProcessed: number,
     buildResults: ReadonlyArray<LifeStoryBuildResult>,
+    retractedReferencesRemoved = 0,
+    automaticStoriesRemoved = 0,
 ): LifeStoryRepairReport {
     const createdIds = new Set(
         buildResults.flatMap((result) => result.createdStoryIds),
@@ -63,6 +72,8 @@ function createRepairReport(
         qualityIssuesRemaining: after.quality.issues.length,
         coverageBefore: before.completeness.coveragePercent,
         coverageAfter: after.completeness.coveragePercent,
+        retractedReferencesRemoved,
+        automaticStoriesRemoved,
     };
 }
 
@@ -98,7 +109,7 @@ export function repairLifeStories(): LifeStoryRepairResult {
         };
     }
 
-    if (preview.assignments.length === 0) {
+    if (preview.assignments.length === 0 && preview.retractedReferences.length === 0) {
         return {
             status: "no_changes",
             before,
@@ -118,6 +129,19 @@ export function repairLifeStories(): LifeStoryRepairResult {
 
     try {
         const transactionResult = withLifeStoryStoreTransaction(() => {
+            let automaticStoriesRemoved = 0;
+
+            for (const reference of preview.retractedReferences) {
+                const story = getLifeStoryById(reference.storyId);
+                if (!story || !story.eventIds.includes(reference.eventId)) continue;
+
+                if (story.eventIds.length === 1) {
+                    if (removeLifeStory(story.id)) automaticStoriesRemoved += 1;
+                } else {
+                    removeLifeEventFromStory(story.id, reference.eventId);
+                }
+            }
+
             const buildResults = affectedEvents.map((event) =>
                 buildLifeStoriesForEvent(event.id),
             );
@@ -146,7 +170,12 @@ export function repairLifeStories(): LifeStoryRepairResult {
                 );
             }
 
-            return { buildResults, after };
+            return {
+                buildResults,
+                after,
+                retractedReferencesRemoved: preview.retractedReferences.length,
+                automaticStoriesRemoved,
+            };
         });
 
         return {
@@ -160,6 +189,8 @@ export function repairLifeStories(): LifeStoryRepairResult {
                 transactionResult.after,
                 affectedEvents.length,
                 transactionResult.buildResults,
+                transactionResult.retractedReferencesRemoved,
+                transactionResult.automaticStoriesRemoved,
             ),
         };
     } catch (error) {
@@ -192,6 +223,8 @@ export function formatLifeStoryRepairReport(
         `Создано историй: ${report.storiesCreated}`,
         `Дополнено историй: ${report.storiesUpdated}`,
         `Объединено историй: ${report.storiesMerged}`,
+        `Удалено ссылок на отозванные события: ${report.retractedReferencesRemoved}`,
+        `Удалено пустых автоматических историй: ${report.automaticStoriesRemoved}`,
         "",
         `Замечаний полноты до ремонта: ${report.completenessIssuesBefore}`,
         `Устранено замечаний полноты: ${report.completenessIssuesResolved}`,
