@@ -1,4 +1,5 @@
 import { getLifeEventById } from "./lifeEventStore";
+import { getAllLifeStories } from "./lifeStoryStore";
 import {
     inspectLifeStoryDiagnostics,
     type LifeStoryDiagnosticsReport,
@@ -16,9 +17,15 @@ export interface LifeStoryRepairAssignment {
     participantIds: ReadonlyArray<string>;
 }
 
+export interface RetractedLifeStoryReference {
+    storyId: string;
+    eventId: string;
+}
+
 export interface LifeStoryRepairPreview {
     diagnostics: LifeStoryDiagnosticsReport;
     assignments: ReadonlyArray<LifeStoryRepairAssignment>;
+    retractedReferences: ReadonlyArray<RetractedLifeStoryReference>;
     missingAssignments: number;
     affectedEvents: number;
     manualAndScriptStoriesWillBePreserved: true;
@@ -35,6 +42,17 @@ export interface LifeStoryRepairPreview {
 export function previewLifeStoryRepair(): LifeStoryRepairPreview {
     const diagnostics = inspectLifeStoryDiagnostics();
     const assignments: LifeStoryRepairAssignment[] = [];
+    const retractedReferences: RetractedLifeStoryReference[] = [];
+
+    for (const story of getAllLifeStories()) {
+        if (story.origin !== "automatic" || story.status === "archived") continue;
+
+        for (const eventId of story.eventIds) {
+            if (getLifeEventById(eventId)?.status === "retracted") {
+                retractedReferences.push({ storyId: story.id, eventId });
+            }
+        }
+    }
 
     for (const issue of diagnostics.completeness.issues) {
         appendAssignmentsForIssue(issue, assignments);
@@ -43,6 +61,7 @@ export function previewLifeStoryRepair(): LifeStoryRepairPreview {
     return {
         diagnostics,
         assignments,
+        retractedReferences,
         missingAssignments: assignments.length,
         affectedEvents: new Set(assignments.map((item) => item.eventId)).size,
         manualAndScriptStoriesWillBePreserved: true,
