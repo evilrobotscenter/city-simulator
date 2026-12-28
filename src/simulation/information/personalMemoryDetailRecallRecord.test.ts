@@ -115,6 +115,7 @@ expectError(
     () => createPersonalMemoryDetailRecallRecord(memory, detail, recall, retention, {
         id: "bad-outcome",
         outcome: "distorted" as never,
+        retentionAtRecall: 60,
         recalledContent: "Текст",
         confidence: 50,
     }),
@@ -134,6 +135,7 @@ expectError(
     () => createPersonalMemoryDetailRecallRecord(memory, detail, recall, retention, {
         id: "missing-content",
         outcome: "partially_recalled",
+        retentionAtRecall: 60,
         confidence: 30,
     }),
     "отсутствующее содержание",
@@ -152,6 +154,7 @@ expectError(
     () => createPersonalMemoryDetailRecallRecord(memory, detail, recall, retention, {
         id: "content-on-failure",
         outcome: "not_recalled",
+        retentionAtRecall: 60,
         recalledContent: "Что-то смутно помню.",
         confidence: 10,
     }),
