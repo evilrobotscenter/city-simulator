@@ -24,6 +24,7 @@ const memory = createPersonalMemoryRecord({
     formedAtMinute: 120,
     importance: 70,
     emotionalValence: 40,
+    emotionalIntensity: 55,
     summary: "Друг помог персонажу в трудной ситуации.",
 });
 
