@@ -160,16 +160,21 @@ export function createPersonalMemoryDetailFragmentDistortionRecord(
             previousDistortion.detailId !== reconstruction.detailId ||
             previousDistortion.memoryId !== reconstruction.memoryId ||
             previousDistortion.characterId !== reconstruction.characterId ||
+            !DISTORTION_TYPES.includes(previousDistortion.distortionType) ||
+            !DISTORTION_TRIGGERS.includes(previousDistortion.trigger) ||
             typeof previousDistortion.distortedContent !== "string" ||
             !previousDistortion.distortedContent.trim() ||
+            !Number.isFinite(previousDistortion.confidence) ||
+            previousDistortion.confidence < 0 ||
+            previousDistortion.confidence > 100 ||
             !Number.isInteger(previousDistortion.distortedAtMinute) ||
             previousDistortion.distortedAtMinute < reconstruction.reconstructedAtMinute ||
             input.distortedAtMinute < previousDistortion.distortedAtMinute
         ) {
             throw new Error("Предыдущая версия искажения не принадлежит этой реконструкции или нарушена хронология.");
         }
-        if (input.id.trim() === previousDistortion.id) {
-            throw new Error("Новая запись искажения должна иметь ID, отличный от предыдущей версии.");
+            if (input.id.trim() === previousDistortion.id || input.id.trim() === reconstruction.id) {
+            throw new Error("ID новой записи искажения должен отличаться от исходной реконструкции и предыдущей версии.");
         }
     }
 
