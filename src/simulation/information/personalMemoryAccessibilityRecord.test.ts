@@ -27,6 +27,7 @@ const memory = createPersonalMemoryRecord({
     formedAtMinute: 120,
     importance: 75,
     emotionalValence: -40,
+    emotionalIntensity: 65,
     summary: "NPC поссорился с близким другом.",
 });
 
