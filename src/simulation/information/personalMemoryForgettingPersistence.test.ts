@@ -50,11 +50,13 @@ assert(belowThreshold === null, "Незначительное изменение
 const significant = createPersonalMemoryForgettingRecord(
     memory, initial, 10, forgettingSettings, persistenceSettings, "access-2",
 );
-assert(significant !== null, "Значимое изменение создаёт запись: OK");
-assert(significant?.changeReason === "forgetting", "Причина записи отмечена как забывание: OK");
-assert(significant?.previousRecordId === initial.id, "Новая запись ссылается на предыдущую: OK");
-assert(significant?.recordedAtMinute === 10, "Время новой записи сохраняется: OK");
-assert(significant?.accessibility < initial.accessibility, "Естественное забывание снижает доступность: OK");
+if (significant === null) {
+    throw new Error("Значимое изменение должно создавать запись.");
+}
+assert(significant.changeReason === "forgetting", "Причина записи отмечена как забывание: OK");
+assert(significant.previousRecordId === initial.id, "Новая запись ссылается на предыдущую: OK");
+assert(significant.recordedAtMinute === 10, "Время новой записи сохраняется: OK");
+assert(significant.accessibility < initial.accessibility, "Естественное забывание снижает доступность: OK");
 
 const stillBelowFromOriginal = createPersonalMemoryForgettingRecord(
     memory, initial, 1, forgettingSettings, persistenceSettings, "unused",
