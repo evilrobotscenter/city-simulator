@@ -69,7 +69,10 @@ function validateDetail(
         detail.memoryId !== memory.id ||
         detail.characterId !== memory.characterId ||
         !Number.isInteger(detail.formedAtMinute) ||
-        detail.formedAtMinute < memory.formedAtMinute
+        detail.formedAtMinute < memory.formedAtMinute ||
+        !Number.isFinite(detail.importance) ||
+        detail.importance < 0 ||
+        detail.importance > 100
     ) {
         throw new Error("Деталь и исходное воспоминание не согласованы или содержат некорректные данные.");
     }
