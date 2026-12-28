@@ -38,7 +38,7 @@ export interface LifeStoryCompletenessReport {
  * Функция только читает хранилища и не исправляет найденные проблемы.
  */
 export function inspectLifeStoryCompleteness(): LifeStoryCompletenessReport {
-    const events = getAllLifeEvents();
+    const events = getAllLifeEvents().filter((event) => event.status === "active");
     const allStories = getAllLifeStories();
     const automaticStories = allStories.filter(
         (story) => story.origin === "automatic",
