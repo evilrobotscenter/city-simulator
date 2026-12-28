@@ -144,7 +144,7 @@ assert(
 );
 
 expectError(
-    () => analyzeInformationVerificationEvidenceOrigins(verification, records.slice(1)),
+    () => analyzeInformationVerificationEvidenceOrigins(verification, records.filter((record) => record.id !== "article-a")),
     "отсутствующее исходное свидетельство проверки",
 );
 expectError(
