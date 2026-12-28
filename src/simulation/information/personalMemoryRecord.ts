@@ -26,6 +26,8 @@ export interface PersonalMemoryRecord {
     importance: number;
     /** Эмоциональная окраска: -100 — негативная, 100 — позитивная. */
     emotionalValence: number;
+    /** Сила переживания: 0 — отсутствует, 100 — предельно сильное. */
+    emotionalIntensity: number;
     /** Содержание воспоминания с точки зрения самого NPC. */
     summary: string;
 }
@@ -39,6 +41,7 @@ export interface CreatePersonalMemoryRecordInput {
     formedAtMinute: number;
     importance: number;
     emotionalValence: number;
+    emotionalIntensity: number;
     summary: string;
 }
 
@@ -101,6 +104,14 @@ export function createPersonalMemoryRecord(
     ) {
         throw new Error("Эмоциональная окраска должна быть числом от -100 до 100.");
     }
+    if (
+        typeof input.emotionalIntensity !== "number" ||
+        !Number.isFinite(input.emotionalIntensity) ||
+        input.emotionalIntensity < 0 ||
+        input.emotionalIntensity > 100
+    ) {
+        throw new Error("Эмоциональная интенсивность должна быть числом от 0 до 100.");
+    }
     if (typeof input.summary !== "string" || !input.summary.trim()) {
         throw new Error("Содержание воспоминания не может быть пустым.");
     }
@@ -114,6 +125,7 @@ export function createPersonalMemoryRecord(
         formedAtMinute: input.formedAtMinute,
         importance: input.importance,
         emotionalValence: input.emotionalValence,
+        emotionalIntensity: input.emotionalIntensity,
         summary: input.summary.trim(),
     };
 }
