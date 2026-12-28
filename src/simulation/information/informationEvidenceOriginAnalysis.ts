@@ -72,6 +72,15 @@ export function analyzeInformationVerificationEvidenceOrigins(
         throw new Error("Записи происхождения должны быть переданы массивом.");
     }
 
+    const validSourceTypes = [
+        "life_event",
+        "perception",
+        "message",
+        "document",
+        "public_source",
+        "inference",
+        "unknown",
+    ] as const;
     const recordsById = new Map<string, InformationProvenance>();
     for (const record of provenanceRecords) {
         if (
@@ -81,6 +90,7 @@ export function analyzeInformationVerificationEvidenceOrigins(
             !record.id.trim() ||
             typeof record.claimId !== "string" ||
             !record.claimId.trim() ||
+            !validSourceTypes.includes(record.sourceType) ||
             !Array.isArray(record.parentProvenanceIds) ||
             !Number.isInteger(record.createdAtMinute) ||
             record.createdAtMinute < 0
